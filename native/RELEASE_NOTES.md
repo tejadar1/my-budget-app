@@ -2,7 +2,8 @@
 
 Newest first. The top section goes into TestFlight's "What to Test" for each build.
 
-## Next (0.38.1): Tap or swipe
+## 0.39: Tap or swipe, and see your pace
+- Includes 0.37 and 0.38, which didn't reach TestFlight: pace lines on the Budget card and each category, savings by month, a simpler Over the plan, Undo, and one Saving & trips section (details below).
 - Easier to read: green, orange and red text and the account cards are a touch darker, so every word meets Apple's contrast minimum.
 - Reduce Motion is respected: with it on, cards and banners fade instead of sliding.
 - Bank logos on accounts: each bank's own icon, from its own website, kept on your phone (no logo service learns which banks you use). Banks without one get a letter on their color.
