@@ -46,6 +46,7 @@ struct SplitBar: View {
     var marker: Double? = nil
     var markerColor: Color = .primary
     var markerLabel: String? = nil
+    @Environment(\.dynamicTypeSize) private var textSize
     /// When set and over the limit, the bar keeps its colors up to the
     /// limit and shows the overspend in this color after it.
     var overflow: Color? = nil
@@ -60,7 +61,9 @@ struct SplitBar: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
-            if let markerLabel, let marker {
+            // The tick's word ("usual") doesn't fit over the bar at the
+            // accessibility Text Sizes; the number is spelled out below it.
+            if let markerLabel, let marker, !textSize.isAccessibilitySize {
                 GeometryReader { geo in
                     Text(markerLabel)
                         .font(.caption2.weight(.semibold))
