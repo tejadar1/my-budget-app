@@ -155,7 +155,7 @@ jobs:
             shot $mode 9-first-run -tab budget
           done
           # The largest accessibility Text Size: nothing important cut off.
-          BIG="-UIPreferredContentSizeCategoryName UIContentSizeCategoryAccessibilityExtraExtraExtraLarge"
+          BIG="-largestText"
           shot light big-1-budget -demo -tab budget $BIG
           shot light big-2-accounts -demo -tab accounts $BIG
           shot light big-2b-transactions -demo -tab transactions $BIG

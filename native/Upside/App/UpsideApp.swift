@@ -16,12 +16,23 @@ struct UpsideApp: App {
         }
     }
 
+    /// `-largestText` (accessibility tests and screenshots): the biggest
+    /// Text Size, as if set in Settings › Accessibility › Display & Text Size.
+    @ViewBuilder private func largestTextIfAsked(_ view: some View) -> some View {
+        if ProcessInfo.processInfo.arguments.contains("-largestText") {
+            view.dynamicTypeSize(.accessibility5)
+        } else {
+            view
+        }
+    }
+
     var body: some Scene {
         WindowGroup {
             RootView()
                 .environment(store)
                 .tint(Theme.accent)
                 .preferredColorScheme(appearance.colorScheme)
+                .apply { largestTextIfAsked($0) }
                 .task { CloudSync.shared.start(store) }
         }
         // iOS wakes Upside now and then to sync banks and send alerts.

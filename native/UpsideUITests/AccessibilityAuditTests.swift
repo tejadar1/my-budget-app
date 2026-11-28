@@ -60,7 +60,7 @@ final class AccessibilityAuditTests: XCTestCase {
         for (name, args) in screens {
             let app = XCUIApplication()
             app.launchArguments = ["-demo"] + args
-                + (textSize.map { ["-UIPreferredContentSizeCategoryName", $0] } ?? [])
+                + (textSize == nil ? [] : ["-largestText"])
             app.launch()
             XCTAssertTrue(app.wait(for: .runningForeground, timeout: 10))
             sleep(2) // let the screen settle (sheets slide up)
