@@ -69,10 +69,10 @@ struct TransactionsView: View {
                                 }
                         }
                     } header: {
-                        HStack {
+                        let spent = -entry.value.filter { $0.amount < 0 && !$0.isTransfer }.reduce(0) { $0 + $1.amount }
+                        AmountRow {
                             Text(entry.key.formatted(.dateTime.month(.wide).year()))
-                            Spacer()
-                            let spent = -entry.value.filter { $0.amount < 0 && !$0.isTransfer }.reduce(0) { $0 + $1.amount }
+                        } amount: {
                             Text("\(Money.short(spent)) spent").monospacedDigit()
                         }
                     }

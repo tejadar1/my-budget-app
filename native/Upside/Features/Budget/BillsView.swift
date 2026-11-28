@@ -286,7 +286,7 @@ private struct BillRow: View {
     let when: String
 
     var body: some View {
-        HStack(alignment: .firstTextBaseline) {
+        AmountRow {
             VStack(alignment: .leading, spacing: 3) {
                 Text(Merchant.clean(bill.name))
                 Text([when, store.category(bill.categoryId)?.name].compactMap { $0 }.joined(separator: " · "))
@@ -304,7 +304,7 @@ private struct BillRow: View {
                         .font(.footnote.weight(.semibold)).foregroundStyle(Theme.warning)
                 }
             }
-            Spacer()
+        } amount: {
             Text(Money.exact(bill.amount)).monospacedDigit()
         }
         .accessibilityElement(children: .combine)

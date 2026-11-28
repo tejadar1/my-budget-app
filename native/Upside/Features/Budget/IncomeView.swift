@@ -132,7 +132,7 @@ private struct SourceRow: View {
 
     var body: some View {
         let last = store.lastPaid(source.id)
-        HStack(alignment: .firstTextBaseline) {
+        AmountRow {
             VStack(alignment: .leading, spacing: 3) {
                 Text(Merchant.clean(source.name)).oneLine()
                 Menu {
@@ -147,7 +147,7 @@ private struct SourceRow: View {
                         .font(.footnote).foregroundStyle(source.stopped ? Theme.over : .secondary)
                 }
             }
-            Spacer()
+        } amount: {
             VStack(alignment: .trailing, spacing: 4) {
                 Text(source.stopped ? "not counted" : Money.short(source.monthly) + "/mo")
                     .monospacedDigit().foregroundStyle(source.stopped ? .secondary : .primary)

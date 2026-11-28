@@ -135,7 +135,7 @@ struct CategoryDetailView: View {
     private func stat(_ label: String, _ value: String) -> some View {
         VStack(alignment: .leading, spacing: 2) {
             Text(label).font(.caption).foregroundStyle(.secondary)
-            Text(value).font(.headline)
+            Text(value).font(.headline).fixedSize(horizontal: false, vertical: true)
         }
     }
 
@@ -169,18 +169,20 @@ struct TransactionRow: View {
                              isTransfer: transaction.isTransfer,
                              isIncome: transaction.amount > 0 && !transaction.isTransfer,
                              owner: transaction.owner ?? account?.owner)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(Merchant.clean(transaction.payee)).oneLine()
-                    Text(detail(account))
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
-                        .oneLine()
+                AmountRow(alignment: .center) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(Merchant.clean(transaction.payee)).oneLine()
+                        Text(detail(account))
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
+                            .oneLine()
+                    }
+                } amount: {
+                    Text(Money.signed(transaction.amount))
+                        .font(.body.monospacedDigit())
+                        .foregroundStyle(transaction.isTransfer ? Color.secondary
+                                         : transaction.amount > 0 ? Theme.accent : Color.primary)
                 }
-                Spacer()
-                Text(Money.signed(transaction.amount))
-                    .font(.body.monospacedDigit())
-                    .foregroundStyle(transaction.isTransfer ? Color.secondary
-                                     : transaction.amount > 0 ? Theme.accent : Color.primary)
             }
             .contentShape(Rectangle())
         }
