@@ -674,7 +674,7 @@ private struct IncomeSourceRow: View {
     var body: some View {
         HStack {
             VStack(alignment: .leading, spacing: 2) {
-                Text(Merchant.clean(source.name)).lineLimit(1)
+                Text(Merchant.clean(source.name)).oneLine()
                 Menu {
                     ForEach(Owner.pickable) { owner in
                         Button(store.people.name(owner)) { store.setIncomeOwner(source.id, owner) }

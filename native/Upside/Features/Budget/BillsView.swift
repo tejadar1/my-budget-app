@@ -23,7 +23,7 @@ struct BillsRow: View {
                         Text(subtitle(due: due, flagged: flagged))
                             .font(.footnote)
                             .foregroundStyle(flagged.isEmpty ? Color.secondary : Theme.warning)
-                            .lineLimit(1)
+                            .oneLine()
                     }
                     Spacer()
                     Image(systemName: "chevron.right")

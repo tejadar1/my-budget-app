@@ -43,7 +43,7 @@ struct MonthPlanCard: View {
                 .padding(.bottom, 10)
             Text(headline)
                 .heroNumber(38)
-                .minimumScaleFactor(0.6).lineLimit(1)
+                .minimumScaleFactor(0.5).oneLine(orAtLargeSizes: 2)
             Text(subtitle(plan, isPast: isPast))
                 .font(.subheadline).foregroundStyle(.white.opacity(0.86))
         }

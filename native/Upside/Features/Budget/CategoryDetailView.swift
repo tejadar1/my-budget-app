@@ -151,11 +151,11 @@ struct TransactionRow: View {
                              isIncome: transaction.amount > 0 && !transaction.isTransfer,
                              owner: transaction.owner ?? account?.owner)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(Merchant.clean(transaction.payee)).lineLimit(1)
+                    Text(Merchant.clean(transaction.payee)).oneLine()
                     Text(detail(account))
                         .font(.footnote)
                         .foregroundStyle(.secondary)
-                        .lineLimit(1)
+                        .oneLine()
                 }
                 Spacer()
                 Text(Money.signed(transaction.amount))
@@ -215,7 +215,7 @@ struct ReviewView: View {
                             VStack(alignment: .leading, spacing: 2) {
                                 Text("New category: \(suggestion.name)").font(.headline)
                                 Text("\(suggestion.transactionIds.count) purchase\(suggestion.transactionIds.count == 1 ? "" : "s"), like \(Merchant.clean(suggestion.example))")
-                                    .font(.footnote).foregroundStyle(.secondary).lineLimit(1)
+                                    .font(.footnote).foregroundStyle(.secondary).oneLine()
                             }
                             Spacer()
                             Button("Create") { withAnimation { store.accept(suggestion) } }
@@ -611,7 +611,7 @@ private struct CheckRow: View {
         let guess = t.isUnknown ? nil : store.category(t.categoryId)
         VStack(alignment: .leading, spacing: 10) {
             HStack(alignment: .firstTextBaseline) {
-                Text(Merchant.clean(t.payee)).font(.headline).lineLimit(1)
+                Text(Merchant.clean(t.payee)).font(.headline).oneLine()
                 Spacer()
                 Text(Money.signed(t.amount)).font(.body.monospacedDigit())
             }

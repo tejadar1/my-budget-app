@@ -34,7 +34,7 @@ struct CardCheckRow: View {
         VStack(alignment: .leading, spacing: 8) {
             HStack {
                 OwnerBadge(owner: card.owner, people: store.people, size: 24)
-                Text(card.name).font(.subheadline.weight(.semibold)).lineLimit(1)
+                Text(card.name).font(.subheadline.weight(.semibold)).oneLine()
                 Spacer()
                 Text("owe \(Money.short(health.owedNow))").font(.subheadline.monospacedDigit())
             }

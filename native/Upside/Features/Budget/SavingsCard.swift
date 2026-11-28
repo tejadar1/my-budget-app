@@ -28,6 +28,7 @@ struct SavingsCard: View {
                     if let onChange {
                         Button(goal + cut > 0 ? "Change in Plan" : "Set in Plan", action: onChange)
                             .font(.subheadline.weight(.semibold)).foregroundStyle(Theme.accent)
+                            .frame(minWidth: 44, minHeight: 44).contentShape(Rectangle())
                     }
                 }
                 if goal > 0 {
@@ -72,6 +73,7 @@ struct SavingsCard: View {
                         }
                         .font(.subheadline.weight(.semibold))
                         .foregroundStyle(Theme.accent)
+                        .frame(minHeight: 44).contentShape(Rectangle())
                     }
                 }
             }
@@ -139,7 +141,7 @@ private struct SavingsMovesSheet: View {
                     ForEach(store.savingsMoves(in: month)) { t in
                         HStack {
                             VStack(alignment: .leading, spacing: 2) {
-                                Text(Merchant.clean(t.payee)).lineLimit(1)
+                                Text(Merchant.clean(t.payee)).oneLine()
                                 Text("\(t.date.formatted(.dateTime.month(.abbreviated).day())) · \(store.account(t.accountId)?.fullName ?? "")")
                                     .font(.caption).foregroundStyle(.secondary)
                             }

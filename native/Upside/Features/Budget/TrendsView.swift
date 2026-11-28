@@ -130,7 +130,7 @@ private struct CategoryTrendRow: View {
         HStack(spacing: 12) {
             CategoryIcon(categoryId: trend.category.id, size: 28)
             VStack(alignment: .leading, spacing: 2) {
-                Text(trend.category.name).lineLimit(1)
+                Text(trend.category.name).oneLine()
                 Text(trend.note ?? "\(Money.short(trend.average)) a month")
                     .font(.footnote).foregroundStyle(.secondary).lineLimit(2)
             }

@@ -97,6 +97,7 @@ struct MonthStartSheet: View {
             HStack(alignment: .top, spacing: 12) {
                 Image(systemName: done ? "checkmark.circle.fill" : "\(n).circle")
                     .font(.title2).foregroundStyle(done ? Theme.accent : .secondary)
+                    .accessibilityLabel(done ? "Step \(n), done" : "Step \(n)")
                 VStack(alignment: .leading, spacing: 8) {
                     Text(title).font(.headline)
                     Text(detail).font(.subheadline).foregroundStyle(.secondary)

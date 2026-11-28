@@ -60,7 +60,7 @@ struct IncomeView: View {
                     ForEach(uncounted) { t in
                         HStack(alignment: .firstTextBaseline) {
                             VStack(alignment: .leading, spacing: 3) {
-                                Text(Merchant.clean(t.payee)).lineLimit(1)
+                                Text(Merchant.clean(t.payee)).oneLine()
                                 Text("\(t.date.formatted(.dateTime.month(.abbreviated).day())) · \(store.whyNotIncome(t))")
                                     .font(.footnote).foregroundStyle(.secondary)
                             }
@@ -134,7 +134,7 @@ private struct SourceRow: View {
         let last = store.lastPaid(source.id)
         HStack(alignment: .firstTextBaseline) {
             VStack(alignment: .leading, spacing: 3) {
-                Text(Merchant.clean(source.name)).lineLimit(1)
+                Text(Merchant.clean(source.name)).oneLine()
                 Menu {
                     ForEach(Owner.pickable) { owner in
                         Button(store.people.name(owner)) { store.setIncomeOwner(source.id, owner) }

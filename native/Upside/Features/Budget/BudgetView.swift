@@ -721,7 +721,7 @@ struct CategoryRow: View {
                 amount(spent: spent, limit: limit, hasLimit: set != nil, usual: usual, left: left,
                        color: status.color, skipping: skipping)
                     .font(.subheadline.monospacedDigit())
-                    .lineLimit(1)
+                    .oneLine()
                 if limit > 0 {
                     SplitBar(fraction: Double(spent) / Double(limit),
                              segments: segments(store.spentByOwner(categoryId: category.id, in: month)),

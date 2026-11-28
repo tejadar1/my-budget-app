@@ -128,7 +128,7 @@ struct WalletCard: View {
                 BankLogo(institution: account.institution, domain: account.domain, size: 34)
                     .shadow(color: .black.opacity(0.15), radius: 2, y: 1)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(account.name).font(.headline).lineLimit(1)
+                    Text(account.name).font(.headline).oneLine()
                     Text([account.institution, account.isOnBudget ? nil : "Off budget"]
                         .compactMap { $0 }.joined(separator: " · "))
                         .font(.caption)
