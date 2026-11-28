@@ -33,6 +33,7 @@ struct TransactionSheet: View {
                                 Text("Pending").font(.caption.bold()).foregroundStyle(Theme.warning)
                             }
                         }
+                        .accessibilityElement(children: .combine)   // amount, store and date read together
                         .padding(.vertical, 4)
                     }
 

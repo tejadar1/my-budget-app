@@ -40,14 +40,19 @@ struct CategoryDetailView: View {
                                  markerLabel: average == nil ? nil : "usual",
                                  overflow: Theme.over)
                     }
-                    Grid(alignment: .leading, horizontalSpacing: 16) {
-                        GridRow {
-                            stat(isCurrent ? "This month" : "Spent", Money.short(spent))
-                            if limit > 0 { stat("Limit", Money.short(limit)) }
-                            stat("Usual", average.map(Money.short) ?? "—")
-                            stat(isCurrent ? "Pace" : "Result",
-                                 isCurrent ? pace(spent: spent, limit: limit)
-                                 : limit == 0 ? "—" : left < 0 ? "Over" : "Under")
+                    // Four numbers side by side; two by two when the text is too big to fit.
+                    let stats = statList(isCurrent: isCurrent, spent: spent, limit: limit, average: average, left: left)
+                    ViewThatFits(in: .horizontal) {
+                        Grid(alignment: .leading, horizontalSpacing: 16) {
+                            GridRow { ForEach(stats, id: \.0) { stat($0.0, $0.1) } }
+                        }
+                        Grid(alignment: .leading, horizontalSpacing: 16, verticalSpacing: 10) {
+                            ForEach(Array(stride(from: 0, to: stats.count, by: 2)), id: \.self) { i in
+                                GridRow {
+                                    stat(stats[i].0, stats[i].1)
+                                    if i + 1 < stats.count { stat(stats[i + 1].0, stats[i + 1].1) }
+                                }
+                            }
                         }
                     }
                 }
@@ -111,6 +116,20 @@ struct CategoryDetailView: View {
         // On the page, not on a list section: sections are rebuilt as the
         // list updates, which closed the sheet the first time it opened.
         .sheet(isPresented: $adjusting) { LimitAdjustSheet(categoryId: categoryId) }
+    }
+
+    /// The numbers under the chart, as (label, value).
+    private func statList(isCurrent: Bool, spent: Cents, limit: Cents, average: Cents?, left: Cents) -> [(String, String)] {
+        var out: [(String, String)] = []
+        out.append((isCurrent ? "This month" : "Spent", Money.short(spent)))
+        if limit > 0 { out.append(("Limit", Money.short(limit))) }
+        out.append(("Usual", average.map(Money.short) ?? "—"))
+        let result: String
+        if isCurrent { result = pace(spent: spent, limit: limit) }
+        else if limit == 0 { result = "—" }
+        else { result = left < 0 ? "Over" : "Under" }
+        out.append((isCurrent ? "Pace" : "Result", result))
+        return out
     }
 
     private func stat(_ label: String, _ value: String) -> some View {

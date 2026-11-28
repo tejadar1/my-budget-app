@@ -150,6 +150,7 @@ struct WalletCard: View {
                 Text(Money.exact(abs(account.balance)))
                     .font(.system(.title, design: .rounded).weight(.heavy))
             }
+            .accessibilityElement(children: .combine)   // "Balance, $612.44"
         }
         .foregroundStyle(.white)
         .padding(18)
