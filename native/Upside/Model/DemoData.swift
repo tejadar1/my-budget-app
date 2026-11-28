@@ -52,11 +52,15 @@ enum DemoData {
         var transactions: [Transaction] = []
         var counter = 0
 
+        // Netflix's latest charge is its first at the new price, whatever
+        // the day: this month's once the 8th has passed, else last month's.
+        let netflixUp = today >= 8 ? 0 : -1
+
         // Bills on the same day each month: (payee, category, account, day,
         // amount $, first month offset). Netflix went up last month; Peacock
         // is new.
         let bills: [(String, String, String, Int, (Int) -> Double, Int)] = [
-            ("Netflix", "subscriptions", "joint", 8, { $0 >= -1 ? 17.99 : 15.49 }, -5),
+            ("Netflix", "subscriptions", "joint", 8, { $0 >= netflixUp ? 17.99 : 15.49 }, -5),
             ("Spotify", "subscriptions", "ron-card", 12, { _ in 11.99 }, -5),
             ("iCloud+", "subscriptions", "joint", 20, { _ in 2.99 }, -5),
             ("Peacock", "subscriptions", "ana-checking", 22, { _ in 7.99 }, -2),

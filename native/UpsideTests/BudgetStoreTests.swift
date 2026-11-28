@@ -939,6 +939,41 @@ final class BudgetStoreTests: XCTestCase {
         XCTAssertFalse(store.attention().contains { if case .subscription = $0 { return true } else { return false } })
     }
 
+    /// Apple's minimum for text: 4.5:1 against what it sits on (WCAG AA).
+    func testEveryTextColorReadsAtAppleContrast() {
+        func luminance(_ hex: UInt32) -> Double {
+            [16, 8, 0].map { Double((hex >> UInt32($0)) & 0xFF) / 255 }
+                .map { $0 <= 0.04045 ? $0 / 12.92 : pow(($0 + 0.055) / 1.055, 2.4) }
+                .enumerated().reduce(0) { $0 + [0.2126, 0.7152, 0.0722][$1.offset] * $1.element }
+        }
+        func contrast(_ a: UInt32, _ b: UInt32) -> Double {
+            let (x, y) = (luminance(a), luminance(b))
+            return (max(x, y) + 0.05) / (min(x, y) + 0.05)
+        }
+        func blend(_ fg: UInt32, on bg: UInt32, _ alpha: Double) -> UInt32 {
+            [16, 8, 0].reduce(0) { sum, shift in
+                let f = Double((fg >> UInt32(shift)) & 0xFF), b = Double((bg >> UInt32(shift)) & 0xFF)
+                return sum | (UInt32(f * alpha + b * (1 - alpha)) << UInt32(shift))
+            }
+        }
+        let lightBackgrounds: [UInt32] = [0xFFFFFF, 0xF2F2F7]   // rows, grouped list
+        let darkBackgrounds: [UInt32] = [0x000000, 0x1C1C1E, 0x2C2C2E]
+        for (name, hex) in [("accent", Theme.accentHex), ("warning", Theme.warningHex), ("over", Theme.overHex)] {
+            for bg in lightBackgrounds {
+                XCTAssertGreaterThanOrEqual(contrast(hex.light, bg), 4.5, "\(name) on \(String(bg, radix: 16))")
+            }
+            for bg in darkBackgrounds {
+                XCTAssertGreaterThanOrEqual(contrast(hex.dark, bg), 4.5, "\(name) (dark) on \(String(bg, radix: 16))")
+            }
+        }
+        // White text on cards, including the 85% captions (Balance, Owed),
+        // checked at the lightest corner of each gradient.
+        for (top, _) in Theme.cardHex + [(Theme.heroHex[0], 0)] {
+            XCTAssertGreaterThanOrEqual(contrast(blend(0xFFFFFF, on: top, 0.82), top), 4.5,
+                                        "white on \(String(top, radix: 16))")
+        }
+    }
+
     func testBankLogosComeFromTheBanksOwnSite() {
         XCTAssertEqual(BankLogo.host("https://www.chase.com/"), "chase.com")
         XCTAssertEqual(BankLogo.host("www.ally.com"), "ally.com")

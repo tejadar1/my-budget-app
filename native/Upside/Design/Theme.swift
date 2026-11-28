@@ -12,24 +12,32 @@ enum Haptics {
 /// Upside's look: Apple system styles plus a money-green accent.
 enum Theme {
     /// Brand green, tuned for light and dark mode.
-    static let accent = Color(light: 0x15803D, dark: 0x4ADE80)
-    static let warning = Color(light: 0xD97706, dark: 0xFBBF24)
-    static let over = Color(light: 0xDC2626, dark: 0xFF6961)
+    /// Every color text is drawn in, as (light, dark) hex, so tests can check
+    /// each one reads at Apple's 4.5:1 contrast for text.
+    static let accentHex: (light: UInt32, dark: UInt32) = (0x157A3A, 0x4ADE80)
+    static let warningHex: (light: UInt32, dark: UInt32) = (0xB45309, 0xFBBF24)
+    static let overHex: (light: UInt32, dark: UInt32) = (0xC81E1E, 0xFF6961)
+    static let accent = Color(light: accentHex.light, dark: accentHex.dark)
+    static let warning = Color(light: warningHex.light, dark: warningHex.dark)
+    static let over = Color(light: overHex.light, dark: overHex.dark)
 
     /// The summary card's gradient (same in both modes, white text on top).
+    static let heroHex: [UInt32] = [0x166534, 0x0E5A2B, 0x052E16]
     static let heroGradient = LinearGradient(
-        colors: [Color(hex: 0x15803D), Color(hex: 0x0E5A2B), Color(hex: 0x052E16)],
+        colors: heroHex.map { Color(hex: $0) },
         startPoint: .topLeading, endPoint: .bottomTrailing)
 
     static let iconGradient = LinearGradient(
         colors: [Color(hex: 0x6EE7A0), Color(hex: 0x0F7A3C)],
         startPoint: .topLeading, endPoint: .bottomTrailing)
 
-    static let cardGradients: [LinearGradient] = [
+    /// Card colors, each dark enough for white text at 85% (Balance, Owed).
+    static let cardHex: [(UInt32, UInt32)] = [
         (0x1D4ED8, 0x1E3A8A), (0xB91C1C, 0x7F1D1D), (0x7E22CE, 0x3B0764),
-        (0x15803D, 0x052E16), (0xA16207, 0x422006), (0x0F766E, 0x042F2E),
+        (0x166534, 0x052E16), (0x854D0E, 0x422006), (0x115E59, 0x042F2E),
         (0xBE185D, 0x500724), (0x334155, 0x0F172A),
-    ].map {
+    ]
+    static let cardGradients: [LinearGradient] = cardHex.map {
         LinearGradient(colors: [Color(hex: $0.0), Color(hex: $0.1)],
                        startPoint: .topLeading, endPoint: .bottomTrailing)
     }

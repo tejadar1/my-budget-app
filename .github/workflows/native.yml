@@ -78,7 +78,7 @@ jobs:
           xcodebuild test -project Upside.xcodeproj -scheme Upside \
             -destination "id=${{ steps.sim.outputs.udid }}" \
             -derivedDataPath build CODE_SIGNING_ALLOWED=NO 2>&1 \
-            | tee "$RUNNER_TEMP/test.log" | grep -E "error:|warning: unre|Test Case.*(passed|failed)|\*\* TEST" || true
+            | tee "$RUNNER_TEMP/test.log" | grep -E "error:|warning: unre|Test Case.*(passed|failed)|\*\* TEST|^AUDIT" || true
           if ! grep -q "\*\* TEST SUCCEEDED \*\*" "$RUNNER_TEMP/test.log"; then
             grep -E "error:|failed" "$RUNNER_TEMP/test.log" | sort -u | head -20 \
               | while IFS= read -r line; do echo "::error title=Swift::${line:0:900}"; done
@@ -169,7 +169,7 @@ jobs:
         if: ${{ always() && needs.decide.outputs.ship != 'true' }}
         run: |
           OUT="$RUNNER_TEMP/previews"
-          [ -d "$OUT" ] || exit 0
+          mkdir -p "$OUT"   # publish the test log even when tests failed before screenshots
           cp "$RUNNER_TEMP/test.log" "$OUT/test.log" 2>/dev/null || true
           cd "$OUT"
           git init -q -b previews-native

@@ -3,6 +3,7 @@
 Newest first. The top section goes into TestFlight's "What to Test" for each build.
 
 ## Next (0.38.1): Tap or swipe
+- Easier to read: green, orange and red text and the account cards are a touch darker, so every word meets Apple's contrast minimum.
 - Reduce Motion is respected: with it on, cards and banners fade instead of sliding.
 - Bank logos on accounts: each bank's own icon, from its own website, kept on your phone (no logo service learns which banks you use). Banks without one get a letter on their color.
 - Nothing is hidden behind a long-press any more. Everything is a tap or a swipe:

@@ -199,7 +199,7 @@ final class UpsideUITests: XCTestCase {
         XCTAssertTrue(scrollTo(source))
         source.tap()
         XCTAssertTrue(app.navigationBars["Payroll Deposit"].waitForExistence(timeout: 5))
-        XCTAssertTrue(app.buttons["Not income"].exists, "the action is right there, no long-press")
+        XCTAssertTrue(scrollTo(app.buttons["Not income"]), "the action is right there, no long-press")
         app.buttons["Done"].tap()
     }
 }
