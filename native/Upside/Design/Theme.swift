@@ -35,7 +35,7 @@ enum Theme {
     static let cardHex: [(UInt32, UInt32)] = [
         (0x1D4ED8, 0x1E3A8A), (0xB91C1C, 0x7F1D1D), (0x7E22CE, 0x3B0764),
         (0x166534, 0x052E16), (0x854D0E, 0x422006), (0x115E59, 0x042F2E),
-        (0xBE185D, 0x500724), (0x334155, 0x0F172A),
+        (0x9D174D, 0x500724), (0x334155, 0x0F172A),
     ]
     static let cardGradients: [LinearGradient] = cardHex.map {
         LinearGradient(colors: [Color(hex: $0.0), Color(hex: $0.1)],
