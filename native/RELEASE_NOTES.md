@@ -2,7 +2,7 @@
 
 Newest first. The top section goes into TestFlight's "What to Test" for each build.
 
-## Next: Bigger text
+## 0.40: Bigger text
 - At the largest Text Sizes, names and amounts stack, so an amount is never broken across lines; long names wrap instead of being cut off; a category's numbers go two by two.
 - VoiceOver reads amounts with what they belong to, and Start the Month's steps as "Step 1".
 - Savings' small buttons are full-size to tap.
