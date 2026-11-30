@@ -68,6 +68,15 @@ extension BudgetStore {
         var unspent: Cents
         /// Spent more than there was to spend; it came out of checking or savings.
         var overspent: Cents = 0
+        /// How far this month is already over. Last month's leftover is
+        /// still in checking, so it's covering that first.
+        var overThisMonth: Cents = 0
+        /// Leftover that's free to give a job once this month's overspending
+        /// is covered (0 when it all went there).
+        var unspentFree: Cents {
+            let free = unspent - overThisMonth
+            return free >= 1_000 ? free / 100 * 100 : 0
+        }
         var isEmpty: Bool { savingsShort == 0 && cardsShort == 0 && unspent == 0 && overspent == 0 }
     }
 
@@ -90,7 +99,8 @@ extension BudgetStore {
             savingsShort: short(plan.savings, savedAndInvested(in: previous), .savings),
             cardsShort: short(plan.cardPaydown, extraCardPayoff(in: previous), .cards),
             unspent: unspentLastMonth()?.amount ?? 0,
-            overspent: done.contains("\(key):overspent") || plan.leftToSpend > -1_000 ? 0 : -plan.leftToSpend / 100 * 100)
+            overspent: done.contains("\(key):overspent") || plan.leftToSpend > -1_000 ? 0 : -plan.leftToSpend / 100 * 100,
+            overThisMonth: max(0, -monthPlan(currentMonth).leftToSpend))
         return checkIn.isEmpty ? nil : checkIn
     }
 

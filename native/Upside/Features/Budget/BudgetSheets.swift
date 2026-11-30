@@ -138,18 +138,33 @@ struct CheckInSheet: View {
         }
         if check.unspent > 0 {
             let amount = Money.short(check.unspent)
-            var choices = [Choice(title: "Move it to savings", note: "Adds \(amount) to \(thisName)’s savings.") {
-                store.useUnspent(check.unspent, for: m, as: .savings)
-            }]
-            if store.cardsOwed > 0 {
-                choices.append(Choice(title: "Put it toward cards") { store.useUnspent(check.unspent, for: m, as: .cards) })
+            let math = "\(lastName) had \(Money.short(plan.toSpend)) to spend and \(Money.short(plan.everydaySpent)) was spent."
+            if check.unspentFree == 0 && check.overThisMonth > 0 {
+                // This month is over: the leftover is already paying for it.
+                steps.append(Step(
+                    symbol: "arrow.uturn.forward.circle",
+                    title: "\(amount) left over from \(lastName)",
+                    message: "\(math) That \(amount) is still in checking, and \(thisName) is \(Money.short(check.overThisMonth)) over, so it’s already covering \(thisName)’s overspending. Nothing to move.",
+                    choices: [Choice(title: "Got it") { store.useUnspent(check.unspent, for: m, as: .keep) }]))
+            } else {
+                let free = check.overThisMonth > 0 ? check.unspentFree : check.unspent
+                let freeText = Money.short(free)
+                let covering = check.overThisMonth > 0
+                    ? " \(Money.short(check.overThisMonth)) of it is covering \(thisName)’s overspending; \(freeText) is free."
+                    : ""
+                var choices = [Choice(title: "Move \(freeText) to savings", note: "Adds \(freeText) to \(thisName)’s savings.") {
+                    store.useUnspent(free, for: m, as: .savings)
+                }]
+                if store.cardsOwed > 0 {
+                    choices.append(Choice(title: "Put \(freeText) toward cards") { store.useUnspent(free, for: m, as: .cards) })
+                }
+                choices.append(Choice(title: "Leave it in checking") { store.useUnspent(free, for: m, as: .keep) })
+                steps.append(Step(
+                    symbol: "sparkles",
+                    title: "\(amount) left over from \(lastName)",
+                    message: "\(math)\(covering) Give it a job so it doesn’t just sit there.",
+                    choices: choices))
             }
-            choices.append(Choice(title: "Leave it in checking") { store.useUnspent(check.unspent, for: m, as: .keep) })
-            steps.append(Step(
-                symbol: "sparkles",
-                title: "\(amount) left over from \(lastName)",
-                message: "You didn’t spend all of \(lastName)’s spending money. Give the \(amount) a job so it doesn’t just sit there.",
-                choices: choices))
         }
         if check.overspent > 0 {
             let amount = Money.short(check.overspent)
