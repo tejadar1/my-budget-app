@@ -2,7 +2,7 @@
 
 Newest first. The top section goes into TestFlight's "What to Test" for each build.
 
-## Next
+## 0.41: Pay it back
 - Overspending gets paid back: when a month ends over, Wrap up offers to pay it back from the next month, so overspending can't pile up on cards or out of savings. A big one can be spread out ("$146 a month for 3 months") so one bad month doesn't leave the next with nothing. The Budget card shows "Paying back November · 1 of 3".
 - Wrap up says where overspending likely came from: if your cards grew that month, it most likely went on a card, and paying it back keeps it from becoming debt.
 - Fixed: Wrap up offered last month's leftover for savings even when this month was already over. Now the leftover counts toward this month first (so "$579 over" becomes "$438 over" with $141 left from October), and only what's free after that can go to savings or cards. It also shows the math: what there was to spend and what was spent.
