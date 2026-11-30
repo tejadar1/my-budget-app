@@ -3,6 +3,7 @@
 Newest first. The top section goes into TestFlight's "What to Test" for each build.
 
 ## Next
+- Overspending gets paid back: when a month ends over, Wrap up offers "Pay it back in December" first, so December's spending money is that much less and overspending can't pile up on cards or out of savings. The Budget card shows it as a "From November" line.
 - Fixed: Wrap up offered last month's leftover for savings even when this month was already over. Now the leftover counts toward this month first (so "$579 over" becomes "$438 over" with $141 left from October), and only what's free after that can go to savings or cards. It also shows the math: what there was to spend and what was spent.
 
 ## 0.40: Bigger text

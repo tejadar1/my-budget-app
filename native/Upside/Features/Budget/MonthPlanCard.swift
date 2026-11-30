@@ -121,6 +121,11 @@ struct MonthPlanCard: View {
                 NavigationLink(value: Route.trips) { line("Trips", -plan.trips, note: nil, chevron: true) }
                     .buttonStyle(.plain)
             }
+            if plan.carriedIn != 0 {
+                let last = store.month(-1, from: month).formatted(.dateTime.month(.wide))
+                line("From \(last)", plan.carriedIn,
+                     note: plan.carriedIn < 0 ? "paying back overspending" : "left over", chevron: false)
+            }
             Divider().overlay(Color.white.opacity(0.4))
             line("To spend", plan.toSpend, note: nil, bold: true)
             // Money nothing uses: not limits, and not spending past them (as Plan counts it).
@@ -183,7 +188,9 @@ struct MonthPlanCard: View {
 
     private func subtitle(_ plan: MonthPlan, isPast: Bool) -> String {
         if isPast { return "Spent \(Money.short(plan.everydaySpent)) of \(Money.short(plan.toSpend)) to spend" }
-        if plan.leftToSpend < 0 { return "This comes out of savings and trips." }
+        if plan.leftToSpend < 0 {
+            return "When the month ends, pay it back next month or from savings."
+        }
         guard let days = plan.daysLeft, let perDay = plan.perDay else { return "" }
         if days <= 1 { return "Last day of the month" }
         let line = "\(days) days · about \(Money.short(perDay)) a day"

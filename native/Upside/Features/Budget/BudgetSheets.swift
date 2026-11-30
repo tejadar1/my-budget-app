@@ -171,9 +171,15 @@ struct CheckInSheet: View {
             steps.append(Step(
                 symbol: "exclamationmark.circle",
                 title: "\(lastName) went \(amount) over",
-                message: "You spent \(amount) more than \(lastName)’s plan allowed. It came out of checking, or money you meant to save.",
+                message: "You spent \(amount) more than \(lastName)’s plan allowed. Paying it back in \(thisName) keeps overspending from piling up month after month, on cards or out of savings.",
                 choices: [
-                    Choice(title: "Got it") { store.letGo(.overspent, for: m) },
+                    Choice(title: "Pay it back in \(thisName)",
+                           note: "\(thisName)’s spending money is \(amount) less.") {
+                        store.payBackOverspending(check.overspent, for: m)
+                    },
+                    Choice(title: "Savings covered it", note: "Nothing changes in \(thisName).") {
+                        store.letGo(.overspent, for: m)
+                    },
                     Choice(title: "Change the plan", note: "If the plan was too tight, give spending more room.") {
                         store.letGo(.overspent, for: m)
                         openPlan()

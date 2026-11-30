@@ -145,6 +145,19 @@ extension BudgetStore {
         data = updated
     }
 
+    /// Pays last month's overspending back out of this month: this month's
+    /// spending money is that much less, so overspending can't build up
+    /// month after month (as card debt or a shrinking savings account).
+    func payBackOverspending(_ amount: Cents, for month: Date) {
+        var plan = data.plan.flatMap { isInMonth($0.month, currentMonth) ? $0 : nil }
+            ?? SavingsPlan(month: currentMonth, goal: 0, limits: [:])
+        plan.carriedIn = (plan.carriedIn ?? 0) - amount
+        var updated = data
+        updated.plan = plan
+        updated.leftoverDone = (data.leftoverDone ?? []) + ["\(Self.monthKey(month)):\(CheckInItem.overspent.rawValue)"]
+        data = updated
+    }
+
     /// Let it go: don't ask about this one again.
     func letGo(_ item: CheckInItem, for month: Date) {
         data.leftoverDone = (data.leftoverDone ?? []) + ["\(Self.monthKey(month)):\(item.rawValue)"]

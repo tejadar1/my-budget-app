@@ -1846,6 +1846,26 @@ final class BudgetStoreTests: XCTestCase {
         XCTAssertEqual(store.monthPlan(store.currentMonth).leftToSpend, 0)
     }
 
+    /// Overspending is paid back next month, so it can't pile up month after month.
+    func testLastMonthsOverspendingIsPaidBackFromThisMonth() {
+        let store = BudgetStore(data: DemoData.make(), isDemo: true)
+        let last = store.month(-1, from: store.currentMonth)
+        let left = store.monthPlan(last).leftToSpend
+        store.data.transactions.append(Transaction(id: "over", accountId: "joint",
+                                                   date: store.calendar.date(byAdding: .day, value: 14, to: last)!,
+                                                   amount: -(left + 50_000), payee: "Furniture Store", categoryId: "shopping"))
+        guard let check = store.monthCheckIn() else { return XCTFail("last month went over") }
+        XCTAssertEqual(check.overspent, 50_000)
+        XCTAssertEqual(check.unspent, 0)
+
+        let before = store.monthPlan(store.currentMonth).toSpend
+        store.payBackOverspending(check.overspent, for: check.month)
+        XCTAssertEqual(store.monthPlan(store.currentMonth).toSpend, before - 50_000, "this month has that much less")
+        XCTAssertEqual(store.monthPlan(store.currentMonth).carriedIn, -50_000, "shown as From last month")
+        XCTAssertEqual(store.monthCheckIn()?.overspent ?? 0, 0, "asked once")
+        XCTAssertEqual(store.monthPlan(last).leftToSpend, -50_000, "last month's own numbers don't change")
+    }
+
     func testMonthEndCheckInCatchesUpWhatWasntMoved() {
         let store = makeStore()
         store.data.priorities = Priorities(savings: 50_000)  // $500 a month
