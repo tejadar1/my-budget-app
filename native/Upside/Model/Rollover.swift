@@ -49,6 +49,29 @@ extension BudgetStore {
         data = updated
     }
 
+    /// Wraps up last month's leftover: the part this month's overspending
+    /// needs counts toward this month (it's still in checking, so this
+    /// month's "over" shrinks by it), and the rest goes where you chose.
+    func useLeftover(_ check: CheckIn, as choice: LeftoverChoice) {
+        let cover = min(check.unspent, check.overThisMonth)
+        let free = check.unspent - cover
+        var plan = data.plan.flatMap { isInMonth($0.month, currentMonth) ? $0 : nil }
+            ?? SavingsPlan(month: currentMonth, goal: 0, limits: [:])
+        var carried = cover
+        switch choice {
+        case .savings: plan.goal += free; carried += free
+        case .cards: plan.cardExtra = (plan.cardExtra ?? 0) + free; carried += free
+        case .keep: break
+        }
+        var updated = data
+        if carried > 0 {
+            plan.carriedIn = (plan.carriedIn ?? 0) + carried
+            updated.plan = plan
+        }
+        updated.leftoverDone = (data.leftoverDone ?? []) + [Self.monthKey(check.month)]
+        data = updated
+    }
+
     static func monthKey(_ month: Date) -> String {
         let c = Calendar.current.dateComponents([.year, .month], from: month)
         return String(format: "%04d-%02d", c.year ?? 0, c.month ?? 0)

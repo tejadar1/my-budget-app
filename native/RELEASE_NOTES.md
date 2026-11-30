@@ -3,7 +3,7 @@
 Newest first. The top section goes into TestFlight's "What to Test" for each build.
 
 ## Next
-- Fixed: Wrap up offered last month's leftover for savings even when this month was already over. The leftover is still in checking covering that, so now it says so and only offers what's free after it. It also shows the math: what there was to spend and what was spent.
+- Fixed: Wrap up offered last month's leftover for savings even when this month was already over. Now the leftover counts toward this month first (so "$579 over" becomes "$438 over" with $141 left from October), and only what's free after that can go to savings or cards. It also shows the math: what there was to spend and what was spent.
 
 ## 0.40: Bigger text
 - At the largest Text Sizes, names and amounts stack, so an amount is never broken across lines; long names wrap instead of being cut off; a category's numbers go two by two.

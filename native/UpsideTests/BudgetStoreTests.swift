@@ -1821,6 +1821,15 @@ final class BudgetStoreTests: XCTestCase {
         guard let check = store.monthCheckIn() else { return XCTFail("October still needs wrapping up") }
         XCTAssertGreaterThan(check.overThisMonth, check.unspent)
         XCTAssertEqual(check.unspentFree, 0, "nothing left to move to savings")
+        // Counting it toward this month: this month is over by that much less.
+        let overBefore = -store.monthPlan(store.currentMonth).leftToSpend
+        let savingsBefore = store.monthPlan(store.currentMonth).savings
+        let saved = store.data
+        store.useLeftover(check, as: .keep)
+        XCTAssertEqual(-store.monthPlan(store.currentMonth).leftToSpend, overBefore - check.unspent)
+        XCTAssertEqual(store.monthPlan(store.currentMonth).savings, savingsBefore, "nothing moved to savings")
+        XCTAssertNil(store.monthCheckIn().flatMap { $0.unspent > 0 ? $0 : nil }, "asked once")
+        store.data = saved
 
         // Over by less than the leftover: only the rest is free.
         store.data.transactions.removeAll { $0.id == "big" }
@@ -1830,6 +1839,11 @@ final class BudgetStoreTests: XCTestCase {
         let partly = store.monthCheckIn()!
         XCTAssertEqual(partly.overThisMonth, 2_000)
         XCTAssertEqual(partly.unspentFree, unspent - 2_000 >= 1_000 ? (unspent - 2_000) / 100 * 100 : 0)
+        // Savings gets only the free part; this month is no longer over.
+        let savingsBefore2 = store.monthPlan(store.currentMonth).savings
+        store.useLeftover(partly, as: .savings)
+        XCTAssertEqual(store.monthPlan(store.currentMonth).savings, savingsBefore2 + (unspent - 2_000))
+        XCTAssertEqual(store.monthPlan(store.currentMonth).leftToSpend, 0)
     }
 
     func testMonthEndCheckInCatchesUpWhatWasntMoved() {

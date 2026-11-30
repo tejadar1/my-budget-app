@@ -144,21 +144,21 @@ struct CheckInSheet: View {
                 steps.append(Step(
                     symbol: "arrow.uturn.forward.circle",
                     title: "\(amount) left over from \(lastName)",
-                    message: "\(math) That \(amount) is still in checking, and \(thisName) is \(Money.short(check.overThisMonth)) over, so it’s already covering \(thisName)’s overspending. Nothing to move.",
-                    choices: [Choice(title: "Got it") { store.useUnspent(check.unspent, for: m, as: .keep) }]))
+                    message: "\(math) That \(amount) is still in checking, and \(thisName) is \(Money.short(check.overThisMonth)) over, so it goes toward \(thisName): \(thisName) will be \(Money.short(check.overThisMonth - check.unspent)) over instead. Nothing to move.",
+                    choices: [Choice(title: "Count it toward \(thisName)") { store.useLeftover(check, as: .keep) }]))
             } else {
                 let free = check.overThisMonth > 0 ? check.unspentFree : check.unspent
                 let freeText = Money.short(free)
                 let covering = check.overThisMonth > 0
-                    ? " \(Money.short(check.overThisMonth)) of it is covering \(thisName)’s overspending; \(freeText) is free."
+                    ? " \(Money.short(check.overThisMonth)) of it goes toward \(thisName)’s overspending; \(freeText) is free."
                     : ""
                 var choices = [Choice(title: "Move \(freeText) to savings", note: "Adds \(freeText) to \(thisName)’s savings.") {
-                    store.useUnspent(free, for: m, as: .savings)
+                    store.useLeftover(check, as: .savings)
                 }]
                 if store.cardsOwed > 0 {
-                    choices.append(Choice(title: "Put \(freeText) toward cards") { store.useUnspent(free, for: m, as: .cards) })
+                    choices.append(Choice(title: "Put \(freeText) toward cards") { store.useLeftover(check, as: .cards) })
                 }
-                choices.append(Choice(title: "Leave it in checking") { store.useUnspent(free, for: m, as: .keep) })
+                choices.append(Choice(title: "Leave it in checking") { store.useLeftover(check, as: .keep) })
                 steps.append(Step(
                     symbol: "sparkles",
                     title: "\(amount) left over from \(lastName)",
