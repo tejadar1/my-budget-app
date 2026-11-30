@@ -328,6 +328,8 @@ struct BudgetData: Codable {
     var syncErrors: [String]?
     /// Months whose unspent money you already decided about ("2026-10").
     var leftoverDone: [String]?
+    /// Overspending being paid back out of later months' spending money.
+    var paybacks: [Payback]?
     /// Money set aside for things besides trips (emergency fund, yearly bills, big purchases).
     var goals: [Goal]?
     /// Trips turned off: no trip fund, no trip set-aside in the plan.
@@ -397,5 +399,25 @@ extension Account {
     var fullName: String {
         let brand = institution.split(separator: " ").first.map(String.init) ?? institution
         return name.localizedCaseInsensitiveContains(brand) ? name : "\(institution) \(name)"
+    }
+}
+
+
+/// A month's overspending paid back from the months after it: all at once,
+/// or spread out so one bad month doesn't leave the next with nothing.
+struct Payback: Codable, Equatable, Identifiable {
+    /// The month that went over ("2026-11").
+    var id: String
+    /// The first month paying it back.
+    var start: Date
+    var total: Cents
+    var months: Int
+
+    /// What month number `index` (0-based) pays: equal shares, the last one
+    /// taking the rounding so they add up to the total exactly.
+    func share(_ index: Int) -> Cents {
+        guard index >= 0, index < months, months > 0 else { return 0 }
+        let each = total / months
+        return index == months - 1 ? total - each * (months - 1) : each
     }
 }

@@ -123,8 +123,12 @@ struct MonthPlanCard: View {
             }
             if plan.carriedIn != 0 {
                 let last = store.month(-1, from: month).formatted(.dateTime.month(.wide))
-                line("From \(last)", plan.carriedIn,
-                     note: plan.carriedIn < 0 ? "paying back overspending" : "left over", chevron: false)
+                line("From \(last)", plan.carriedIn, note: "left over", chevron: false)
+            }
+            ForEach(store.paybacks(in: month), id: \.payback.id) { item in
+                let from = store.month(-1, from: item.payback.start).formatted(.dateTime.month(.wide))
+                line("Paying back \(from)", -item.payback.share(item.index),
+                     note: item.payback.months > 1 ? "\(item.index + 1) of \(item.payback.months)" : "overspending")
             }
             Divider().overlay(Color.white.opacity(0.4))
             line("To spend", plan.toSpend, note: nil, bold: true)

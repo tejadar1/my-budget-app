@@ -1861,9 +1861,30 @@ final class BudgetStoreTests: XCTestCase {
         let before = store.monthPlan(store.currentMonth).toSpend
         store.payBackOverspending(check.overspent, for: check.month)
         XCTAssertEqual(store.monthPlan(store.currentMonth).toSpend, before - 50_000, "this month has that much less")
-        XCTAssertEqual(store.monthPlan(store.currentMonth).carriedIn, -50_000, "shown as From last month")
+        XCTAssertEqual(store.monthPlan(store.currentMonth).paidBack, 50_000, "shown as Paying back")
         XCTAssertEqual(store.monthCheckIn()?.overspent ?? 0, 0, "asked once")
         XCTAssertEqual(store.monthPlan(last).leftToSpend, -50_000, "last month's own numbers don't change")
+    }
+
+    /// A big overspend is spread over a few months, each share under a fifth
+    /// of a month's spending money, and the shares add up exactly.
+    func testABigOverspendIsSpreadOverMonthsThatAddUp() {
+        XCTAssertEqual(BudgetStore.paybackMonths(40_000, toSpend: 900_000), 1, "small: all at once")
+        XCTAssertEqual(BudgetStore.paybackMonths(200_000, toSpend: 500_000), 2)
+        XCTAssertEqual(BudgetStore.paybackMonths(5_000_000, toSpend: 500_000), 6, "never more than 6 months")
+        let p = Payback(id: "2026-11", start: date(2026, 12, 1), total: 100_001, months: 3)
+        XCTAssertEqual((0..<3).map(p.share), [33_333, 33_333, 33_335])
+        XCTAssertEqual((0..<3).map(p.share).reduce(0, +), 100_001)
+        XCTAssertEqual(p.share(3), 0)
+
+        let store = BudgetStore(data: DemoData.make(), isDemo: true)
+        let this = store.currentMonth
+        let before = (0..<4).map { store.monthPlan(store.month($0, from: this)).toSpend }
+        store.payBackOverspending(90_000, over: 3, for: store.month(-1, from: this))
+        let after = (0..<4).map { store.monthPlan(store.month($0, from: this)).toSpend }
+        XCTAssertEqual(zip(before, after).map { $0 - $1 }, [30_000, 30_000, 30_000, 0], "a third each, then done")
+        XCTAssertEqual(store.paybacks(in: store.month(1, from: this)).first?.index, 1, "2 of 3")
+        XCTAssertEqual(store.monthPlan(store.month(-1, from: this)).paidBack, 0, "the month that went over isn't touched")
     }
 
     func testMonthEndCheckInCatchesUpWhatWasntMoved() {

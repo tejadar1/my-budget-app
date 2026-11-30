@@ -145,17 +145,54 @@ extension BudgetStore {
         data = updated
     }
 
-    /// Pays last month's overspending back out of this month: this month's
-    /// spending money is that much less, so overspending can't build up
-    /// month after month (as card debt or a shrinking savings account).
-    func payBackOverspending(_ amount: Cents, for month: Date) {
-        var plan = data.plan.flatMap { isInMonth($0.month, currentMonth) ? $0 : nil }
-            ?? SavingsPlan(month: currentMonth, goal: 0, limits: [:])
-        plan.carriedIn = (plan.carriedIn ?? 0) - amount
+    /// Pays last month's overspending back out of this month, or spread
+    /// over `months` months: each month's spending money is its share less,
+    /// so overspending can't build up (as card debt or a shrinking savings).
+    func payBackOverspending(_ amount: Cents, over months: Int = 1, for month: Date) {
+        let key = Self.monthKey(month)
         var updated = data
-        updated.plan = plan
-        updated.leftoverDone = (data.leftoverDone ?? []) + ["\(Self.monthKey(month)):\(CheckInItem.overspent.rawValue)"]
+        updated.paybacks = (data.paybacks ?? []).filter { $0.id != key }
+            + [Payback(id: key, start: currentMonth, total: amount, months: max(1, months))]
+        updated.leftoverDone = (data.leftoverDone ?? []) + ["\(key):\(CheckInItem.overspent.rawValue)"]
         data = updated
+    }
+
+    /// Overspending paid back out of `month`, from every payback running then.
+    func paybackDue(in month: Date) -> Cents {
+        (data.paybacks ?? []).reduce(0) { total, p in
+            let start = self.month(0, from: p.start)
+            let index = calendar.dateComponents([.month], from: start, to: self.month(0, from: month)).month ?? -1
+            return total + p.share(index)
+        }
+    }
+
+    /// The paybacks running in `month`, with which share it is ("2 of 3").
+    func paybacks(in month: Date) -> [(payback: Payback, index: Int)] {
+        (data.paybacks ?? []).compactMap { p in
+            let index = calendar.dateComponents([.month], from: self.month(0, from: p.start), to: self.month(0, from: month)).month ?? -1
+            return p.share(index) > 0 ? (p, index) : nil
+        }
+    }
+
+    /// A pay-back bigger than this share of a month's spending money is
+    /// offered spread out, so one bad month doesn't leave the next with nothing.
+    static let paybackShareOfMonth = 0.2
+
+    /// How many months to spread `amount` over so each share stays under
+    /// a fifth of `toSpend` (1 when it already does; at most 6).
+    static func paybackMonths(_ amount: Cents, toSpend: Cents) -> Int {
+        guard toSpend > 0 else { return 6 }
+        let cap = Double(toSpend) * paybackShareOfMonth
+        return min(6, max(1, Int((Double(amount) / cap).rounded(.up))))
+    }
+
+    /// How much the credit cards grew in `month` (charged more than paid):
+    /// overspending that went on a card rather than out of savings.
+    func cardsGrew(in month: Date) -> Cents {
+        creditCards.reduce(0) { total, card in
+            let m = cardMonth(card, month)
+            return total + max(0, m.charged - m.paid)
+        }
     }
 
     /// Let it go: don't ask about this one again.

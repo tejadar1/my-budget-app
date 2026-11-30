@@ -98,7 +98,7 @@ struct PlanView: View {
             let cards = max(0, v.paydown * 100 + leftoverCards - (cuts[.cards] ?? 0))
             let trips = max(0, tripCost - (cuts[.trips] ?? 0))
             return (income, savings, cards, trips,
-                    income + base.carriedIn - base.bills + base.fundedByGoals - savings - cards - trips - goals + base.rolledIn)
+                    income + base.carriedIn - base.paidBack - base.bills + base.fundedByGoals - savings - cards - trips - goals + base.rolledIn)
         }
         let now = Loaded(savings: savings, paydown: paydown, trips: trips, extra: extra,
                          plannedIncome: plannedIncome, useUsual: useUsual)
@@ -114,7 +114,7 @@ struct PlanView: View {
         // Same count as Budget: overspending uses money too.
         let committed = store.committedSpending(limits: setLimits(limits), in: month)
         return Numbers(base: base, usualIncome: usualIncome, income: income, extraSavings: extraSavings,
-                       extraCards: leftoverCards, carried: base.carriedIn + base.rolledIn + base.fundedByGoals,
+                       extraCards: leftoverCards, carried: base.carriedIn - base.paidBack + base.rolledIn + base.fundedByGoals,
                        tripCost: tripCost, toSpend: toSpend,
                        recommended: store.recommendedLimits(toSpend: toSpend), total: total, owed: store.cardsCarried,
                        committed: committed, cuts: cuts)
@@ -752,6 +752,8 @@ private struct PlanSplit: View {
             Text("\(Money.short(income)) a month").font(.headline)
             if carried > 0 {
                 Text("+ \(Money.short(carried)) from last month and funds").font(.caption).foregroundStyle(.secondary)
+            } else if carried < 0 {
+                Text("− \(Money.short(-carried)) paying back overspending").font(.caption).foregroundStyle(.secondary)
             }
             GeometryReader { geo in
                 HStack(spacing: 2) {

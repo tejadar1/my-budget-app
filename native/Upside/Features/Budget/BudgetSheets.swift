@@ -167,26 +167,48 @@ struct CheckInSheet: View {
             }
         }
         if check.overspent > 0 {
-            let amount = Money.short(check.overspent)
-            steps.append(Step(
-                symbol: "exclamationmark.circle",
-                title: "\(lastName) went \(amount) over",
-                message: "You spent \(amount) more than \(lastName)’s plan allowed. Paying it back in \(thisName) keeps overspending from piling up month after month, on cards or out of savings.",
-                choices: [
-                    Choice(title: "Pay it back in \(thisName)",
-                           note: "\(thisName)’s spending money is \(amount) less.") {
-                        store.payBackOverspending(check.overspent, for: m)
-                    },
-                    Choice(title: "Savings covered it", note: "Nothing changes in \(thisName).") {
-                        store.letGo(.overspent, for: m)
-                    },
-                    Choice(title: "Change the plan", note: "If the plan was too tight, give spending more room.") {
-                        store.letGo(.overspent, for: m)
-                        openPlan()
-                    },
-                ]))
+            steps.append(overspentStep(check, plan: plan))
         }
         return steps
+    }
+
+    /// Last month went over: pay it back (all now, or spread out when it
+    /// would leave this month with little), and say where it likely came from.
+    private func overspentStep(_ check: BudgetStore.CheckIn, plan: MonthPlan) -> Step {
+        let m = check.month
+        let amount = Money.short(check.overspent)
+        let thisToSpend = store.monthPlan(store.currentMonth).toSpend
+        let months = BudgetStore.paybackMonths(check.overspent, toSpend: thisToSpend)
+        let grew = store.cardsGrew(in: m)
+        let onCards = grew * 2 >= check.overspent
+        let source = onCards
+            ? "Your cards grew \(Money.short(grew)) in \(lastName), so it most likely went on a card. Paying it back keeps it from turning into debt."
+            : "It came out of checking or savings. Paying it back keeps overspending from piling up month after month."
+        var choices: [Choice] = []
+        if months > 1 {
+            let each = Payback(id: "", start: store.currentMonth, total: check.overspent, months: months).share(0)
+            choices.append(Choice(title: "Spread it: \(Money.short(each)) a month for \(months) months",
+                                  note: "All of it at once would take more than a fifth of \(thisName)’s spending money.") {
+                store.payBackOverspending(check.overspent, over: months, for: m)
+            })
+        }
+        choices.append(Choice(title: months > 1 ? "Pay it all back in \(thisName)" : "Pay it back in \(thisName)",
+                              note: "\(thisName)’s spending money is \(amount) less.") {
+            store.payBackOverspending(check.overspent, for: m)
+        })
+        choices.append(Choice(title: "Savings covered it",
+                              note: onCards ? "Only if you moved money out of savings to pay for it."
+                                            : "Nothing changes in \(thisName).") {
+            store.letGo(.overspent, for: m)
+        })
+        choices.append(Choice(title: "Change the plan", note: "If the plan was too tight, give spending more room.") {
+            store.letGo(.overspent, for: m)
+            openPlan()
+        })
+        return Step(symbol: "exclamationmark.circle",
+                    title: "\(lastName) went \(amount) over",
+                    message: "You spent \(amount) more than \(lastName)’s plan allowed. \(source)",
+                    choices: choices)
     }
 }
 

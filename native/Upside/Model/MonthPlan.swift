@@ -32,9 +32,11 @@ struct MonthPlan: Equatable {
     var carriedIn: Cents = 0
     /// Income above the plan still waiting for a job. Not spendable yet.
     var extraIncome: Cents = 0
+    /// Earlier overspending paid back out of this month.
+    var paidBack: Cents = 0
 
     var bills: Cents { billsPaid + billsDue }
-    var toSpend: Cents { income + carriedIn - bills + fundedByGoals - savings - cardPaydown - trips - goals + rolledIn }
+    var toSpend: Cents { income + carriedIn - paidBack - bills + fundedByGoals - savings - cardPaydown - trips - goals + rolledIn }
     var leftToSpend: Cents { toSpend - everydaySpent }
     var perDay: Cents? { daysLeft.map { leftToSpend > 0 ? leftToSpend / max(1, $0) : 0 } }
     /// How far everyday limits overshoot what there is to spend (0 = fits).
@@ -195,7 +197,8 @@ extension BudgetStore {
             goals: max(0, goalsSetAside(in: month) - cut(.goals, in: month)),
             fundedByGoals: goalFundedCategories.reduce(0) { $0 + spent($1, in: month) },
             carriedIn: monthsPlan?.carriedIn ?? 0,
-            extraIncome: extra)
+            extraIncome: extra,
+            paidBack: paybackDue(in: month))
     }
 
     /// Lowers everyday limits so they fit what there is to spend, taking

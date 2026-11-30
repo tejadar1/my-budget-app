@@ -7,13 +7,15 @@ here and the app ever disagree, the app is wrong. Amounts are cents.
 
 | Rule | Checked by |
 |---|---|
-| **To spend** = income + money carried in − bills + bills paid from a goal − savings − card paydown − trips − goals + rolled-over limits | `testMonthPlanIsIncomeMinusBillsSavingsTripsThenSpending`, `BudgetInvariantTests.check` |
+| **To spend** = income + money carried in − overspending paid back − bills + bills paid from a goal − savings − card paydown − trips − goals + rolled-over limits | `testMonthPlanIsIncomeMinusBillsSavingsTripsThenSpending`, `BudgetInvariantTests.check` |
 | **Left to spend** = to spend − everyday spent | `check` (every household, every step) |
 | **Spent** is the sum of each category's spending; a refund nets out inside its own category | `testARefundWithNothingBoughtYetDoesntMakeCategoriesDisagreeWithTheTotal`, `check` |
 | Transfers, business purchases and paychecks are never spending; transfers and business are never income | `check`, random action "a transfer or business purchase" |
 | A new purchase moves spent, everyday spent and left to spend by exactly its amount | `testAPurchaseAddsExactlyItsAmountEverywhere` |
 | Income to plan on: the amount you typed, else your usual; extra income counts only once it has a job | `testBudgetAndPlanCountIncomeTheSameWay`, `testPlannedIncomeAndWhenMoreComesIn` |
 | Usual income is a typical paycheck (lower quarter), per source; a source quiet for 5 weeks (3 for weekly) stops counting, unless it paid this month or you said it's still paying | `testUsualPayIgnoresOvertimeAndTheSocialSecurityBump`, `testIncomePotAddsEachPersonAndDropsStoppedPay` |
+| Last month's leftover counts toward this month's overspending first; only the rest can go to savings or cards | `testLastMonthsLeftoverCoversThisMonthsOverspendingFirst` |
+| A month that ends over is paid back from the next month, or spread over up to 6 months so each share is under a fifth of a month's spending money; the shares add up exactly, and the month that went over keeps its own numbers | `testLastMonthsOverspendingIsPaidBackFromThisMonth`, `testABigOverspendIsSpreadOverMonthsThatAddUp` |
 | A finished month keeps its savings, card paydown, goals and trips as planned then | `testThePastDoesntChangeWhenSettingsDo`, `testLastMonthKeepsTheSavingsCardsAndGoalsItHad` |
 
 ## Bills
