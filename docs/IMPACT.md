@@ -32,11 +32,11 @@ reads the new value. (Regenerate: `scripts/impact-map.sh`.)
 | `billLines(_:)` | each bills category: paid + still to come | `monthPlan` (so everything above), Bills |
 | `averageSpent(_:before:)` | a category's usual (3 months, stopped bills left out) | Budget rows, Plan sliders, category page, Adjust limit, limits from averages, Over the plan, Cover, Save first, essentials (emergency fund), Trends, Recap, off-plan, `monthPlan` |
 | `recurringCharges()` | the bills and subscriptions found | Bills, `billLines`, subscription questions, alerts, Trips, stopped bills |
-| `spent(_:in:)` / `totalSpent(in:)` | what a category / the month spent (refunds net; transfers, business out) | nearly everything; changes here are the widest |
+| `spent(_:in:)` / `totalSpent(in:)` / `categoryAmounts(in:)` | what a category / the month spent (refunds net; transfers, business, trips out) | nearly everything, including Where it goes (Trends) and the category page's take-home share; changes here are the widest |
 | `limit` / `plannedLimit` | a category's limit this month (cover and rollover included) | Budget, category page, Adjust limit, Over the plan, Cover, Plan, repeat overruns, rollover |
 | `committedSpending(in:)` | what limits will use (or spent, where more) | Plan, Budget's "not in a limit", Adjust limit |
 | `monthCheckIn()` / `CheckIn.decisions` | Wrap up: leftover, overspent, savings/cards short, repeat overruns | Wrap up, Budget's attention row, Start the month |
-| `savedAndInvested(in:)` / `extraCardPayoff(in:)` | what was actually saved / paid down | Savings card, Goals, Recap, Trends, Pace, Wrap up |
+| `savedAndInvested(in:)` / `extraCardPayoff(in:)` | what was actually saved / paid down | Savings card, Goals, Recap, Trends (incl. Where it goes' Saved), Pace, Wrap up |
 | `paybackDue(in:)` | overspending paid back this month | `monthPlan` |
 
 ## Guards that run on every change

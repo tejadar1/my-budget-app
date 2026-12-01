@@ -334,6 +334,8 @@ struct BudgetData: Codable {
     var goals: [Goal]?
     /// Trips turned off: no trip fund, no trip set-aside in the plan.
     var tripsOff: Bool?
+    /// Categories you moved between needs and wants ("dining": "need").
+    var categoryKinds: [String: String]?
     /// Transfer wording you said is saving or investing ("ROBINHOOD FUNDS"),
     /// by payee key, so future transfers like it count toward savings.
     var savingPayees: [String]?

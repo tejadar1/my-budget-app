@@ -1993,6 +1993,42 @@ final class BudgetStoreTests: XCTestCase {
         XCTAssertNil(store.repeatOverruns().first { $0.category.id == "dining" })
     }
 
+    /// Where it goes: shares of take-home use the same income and spending
+    /// as Trends, add up, and labelling a category a need or a want only
+    /// moves it between the two.
+    func testWhereItGoesSharesAddUpAndMatchTrends() {
+        let store = BudgetStore(data: DemoData.make(), isDemo: true)
+        let last = store.lastFinishedMonth
+        let income = store.income(in: last)
+        XCTAssertGreaterThan(income, 0)
+        let amounts = store.categoryAmounts(in: last)
+        XCTAssertEqual(amounts.values.reduce(0, +), store.totalSpent(in: last), "the same total Trends shows")
+        for (id, amount) in amounts {
+            let share = store.incomeShare(id, in: last)!.now
+            XCTAssertEqual(share * Double(income), Double(amount), accuracy: 1, "\(id): share × income = its spending")
+        }
+        // Food: eating out and groceries make 100% of food.
+        let food = store.foodSplit(in: last)
+        XCTAssertEqual(food.eatingOut, amounts["dining"] ?? 0)
+        XCTAssertEqual(food.groceries, amounts["groceries"] ?? 0)
+
+        // Needs + wants = spending; moving Dining to needs only moves it.
+        let before = store.split(in: last)
+        XCTAssertEqual(before.needs + before.wants, store.totalSpent(in: last))
+        XCTAssertEqual(store.kind(of: store.category("dining")!), .want)
+        XCTAssertEqual(store.kind(of: store.category("groceries")!), .need)
+        store.setKind(.need, for: "dining")
+        let after = store.split(in: last)
+        XCTAssertEqual(after.needs, before.needs + (amounts["dining"] ?? 0))
+        XCTAssertEqual(after.needs + after.wants, before.needs + before.wants)
+        XCTAssertEqual(after.saved, before.saved, "saved doesn't depend on labels")
+
+        // Nothing in the budget reads it: to spend is unchanged.
+        let plan = store.monthPlan(store.currentMonth)
+        store.setKind(.want, for: "groceries")
+        XCTAssertEqual(store.monthPlan(store.currentMonth), plan)
+    }
+
     func testMonthEndCheckInCatchesUpWhatWasntMoved() {
         let store = makeStore()
         store.data.priorities = Priorities(savings: 50_000)  // $500 a month

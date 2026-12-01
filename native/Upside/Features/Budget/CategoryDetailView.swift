@@ -68,6 +68,8 @@ struct CategoryDetailView: View {
                 }
             }
 
+            if let category { takeHomeSection(category, month: month, isCurrent: isCurrent) }
+
             if isCurrent {
                 let days = store.calendar.range(of: .day, in: .month, for: month)?.count ?? 30
                 let lastMonth = store.runningSpent(categoryId, in: store.month(-1, from: month))
@@ -116,6 +118,31 @@ struct CategoryDetailView: View {
         // On the page, not on a list section: sections are rebuilt as the
         // list updates, which closed the sheet the first time it opened.
         .sheet(isPresented: $adjusting) { LimitAdjustSheet(categoryId: categoryId) }
+    }
+
+    /// Its share of take-home pay (last month while this one is running),
+    /// against its usual share, and whether it counts as a need or a want.
+    @ViewBuilder
+    private func takeHomeSection(_ category: Category, month: Date, isCurrent: Bool) -> some View {
+        let shown = isCurrent ? store.month(-1, from: month) : month
+        let share = shown >= store.firstFullMonth ? store.incomeShare(category.id, in: shown) : nil
+        Section {
+            if let share {
+                LabeledContent("\(shown.formatted(.dateTime.month(.wide))) of take-home",
+                               value: WhereItGoesSection.percent(share.now)
+                                   + (share.usual.map { " · usually \(WhereItGoesSection.percent($0))" } ?? ""))
+            }
+            if category.group != "Bills" {
+                Picker("Counts as", selection: Binding(get: { store.kind(of: category) },
+                                                     set: { store.setKind($0, for: category.id) })) {
+                    ForEach(BudgetStore.SpendKind.allCases, id: \.self) { Text($0.label).tag($0) }
+                }
+            }
+        } footer: {
+            if category.group != "Bills" {
+                Text("Needs and wants are split in Trends, against the 50/30/20 guide.")
+            }
+        }
     }
 
     /// The numbers under the chart, as (label, value).

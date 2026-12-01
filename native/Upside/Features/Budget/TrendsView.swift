@@ -26,6 +26,10 @@ struct TrendsView: View {
                 }
             }
 
+            if last >= store.firstFullMonth {
+                WhereItGoesSection(month: last)
+            }
+
             Section {
                 NavigationLink(value: Route.year(store.defaultReviewYear)) {
                     Label(YearReviewView.title(store.defaultReviewYear, current: store.currentMonth,
