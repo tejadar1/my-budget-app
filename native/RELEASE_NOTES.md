@@ -2,7 +2,7 @@
 
 Newest first. The top section goes into TestFlight's "What to Test" for each build.
 
-## Next
+## 0.42: Where it goes
 - Trends › Where it goes: last month as shares of take-home pay. Needs · wants · saved against the 50/30/20 guide; food eaten out vs groceries with the typical share (about 38%, New York area and US); and each everyday category against its usual share. Each category's page shows its share too, and whether it counts as a need or a want (tap to change).
 - Wrap up asks about the cause, not just the bill: a category over its limit 2–3 months in a row ("Dining went over 3 months in a row: about $520 a month against $400"). When the budget's tight it recommends bringing it back down, with a weekly amount to aim for, or easing down halfway first; raising the limit is offered only when there's room.
 - A stopped bill now leaves its category's usual everywhere at once: Plan, the Budget card, Bills, suggested limits and the emergency-fund estimate all agree.
