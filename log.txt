@@ -1,0 +1,56 @@
+saved light-a00-welcome.png
+[light] FAILED setup: locator.click: Timeout 30000ms exceeded.
+[light] FAILED names: locator.click: Timeout 30000ms exceeded.
+[light] FAILED accounts-unclaimed: locator.click: Timeout 30000ms exceeded.
+saved light-2-accounts.png
+saved light-3-accounts-scrolled.png
+[light] FAILED budget: locator.click: Timeout 30000ms exceeded.
+saved light-5-budget-scrolled.png
+[light] FAILED limits: locator.click: Timeout 30000ms exceeded.
+[light] FAILED settings: locator.click: Timeout 30000ms exceeded.
+saved light-a-category.png
+saved light-a-account.png
+saved light-a-transaction.png
+saved light-a-settings-scrolled.png
+saved light-a-settings.png
+saved light-a-settings-general.png
+saved light-a-settings-bank-sync.png
+saved light-a-settings-payees.png
+saved light-a-settings-rules.png
+saved light-a-settings-advanced.png
+saved light-a-settings-experimental.png
+saved light-a-schedules.png
+saved light-a-payees.png
+saved light-a-rules.png
+saved light-a-bank-sync.png
+saved light-a-reports.png
+saved light-a-notifications.png
+saved light-a-budget-menu.png
+saved dark-a00-welcome.png
+[dark] FAILED setup: locator.click: Timeout 30000ms exceeded.
+[dark] FAILED names: locator.click: Timeout 30000ms exceeded.
+[dark] FAILED accounts-unclaimed: locator.click: Timeout 30000ms exceeded.
+saved dark-2-accounts.png
+saved dark-3-accounts-scrolled.png
+[dark] FAILED budget: locator.click: Timeout 30000ms exceeded.
+saved dark-5-budget-scrolled.png
+[dark] FAILED limits: locator.click: Timeout 30000ms exceeded.
+[dark] FAILED settings: locator.click: Timeout 30000ms exceeded.
+saved dark-a-category.png
+saved dark-a-account.png
+saved dark-a-transaction.png
+saved dark-a-settings-scrolled.png
+saved dark-a-settings.png
+saved dark-a-settings-general.png
+saved dark-a-settings-bank-sync.png
+saved dark-a-settings-payees.png
+saved dark-a-settings-rules.png
+saved dark-a-settings-advanced.png
+saved dark-a-settings-experimental.png
+saved dark-a-schedules.png
+saved dark-a-payees.png
+saved dark-a-rules.png
+saved dark-a-bank-sync.png
+saved dark-a-reports.png
+saved dark-a-notifications.png
+saved dark-a-budget-menu.png
