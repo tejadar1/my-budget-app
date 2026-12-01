@@ -78,8 +78,8 @@ extension BudgetStore {
         return expenseCategories.filter { $0.group == "Bills" }.compactMap { c in
             let paid = spent(c.id, in: month)
             // A stopped bill leaves its category's usual at once.
-            let usual = max(0, (averageSpent(c.id, before: month) ?? 0) - stoppedShare(c.id, before: month))
             let known = byCategory[c.id] ?? []
+            let usual = max(0, (averageSpent(c.id, before: month) ?? 0) - stoppedShare(c.id, before: month, keeping: bills))
             let knownDue = known.filter { !$0.paidThisMonth }.reduce(0) { $0 + $1.amount }
             let expected: Cents
             if !isCurrent || done.contains(Self.paidKey(c.id, month)) {
@@ -137,7 +137,7 @@ extension BudgetStore {
                                markedPaid: said.contains(Self.paidKey(bill.id, month)))
         }
         let others = charges.filter { t in !known.contains { Self.charge(t, isFor: $0.id) } }.sorted { $0.date > $1.date }
-        let usual = max(0, (averageSpent(categoryId, before: month) ?? 0) - stoppedShare(categoryId, before: month))
+        let usual = max(0, (averageSpent(categoryId, before: month) ?? 0) - stoppedShare(categoryId, before: month, keeping: known))
         return BillBreakdown(items: items, others: others, usual: usual,
                              knownUsual: items.reduce(0) { $0 + $1.usual },
                              line: billLines(month).first { $0.category.id == categoryId })

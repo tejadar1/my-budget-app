@@ -715,6 +715,25 @@ final class BudgetStoreTests: XCTestCase {
         XCTAssertTrue(store.stoppedIn("utilities", before: october).isEmpty)
     }
 
+    /// Stopped as one price of a store ("Wells Fargo" at $789), while its
+    /// payments read differently and vary a little: still all left out.
+    func testAStoppedLoanLeavesTheUsualUnderAnyWordingOrPrice() {
+        let store = makeStore()  // October
+        let wording = ["WELLS FARGO AUTO PMT", "Wells Fargo", "WELLS FARGO DEALER SVC"]
+        for (i, m) in [7, 8, 9].enumerated() {
+            store.data.transactions.append(Transaction(id: "s\(m)", accountId: "r", date: date(2026, m, 23),
+                                                       amount: -46_550, payee: "Stellantis", categoryId: "carpayment"))
+            store.data.transactions.append(Transaction(id: "w\(m)", accountId: "r", date: date(2026, m, 5),
+                                                       amount: -(78_900 + i * 100), payee: wording[i], categoryId: "carpayment"))
+        }
+        let october = store.currentMonth
+        store.data.stoppedBills = [StoppedBill(id: BudgetStore.payeeKey("Wells Fargo") + "|789", name: "Wells Fargo",
+                                               categoryId: "carpayment", amount: 78_900, from: october)]
+        let line = store.billLines(october).first { $0.category.id == "carpayment" }
+        XCTAssertEqual(line?.usual, 46_550, "every Wells Fargo payment is out of the usual")
+        XCTAssertEqual(line?.expected, 46_550, "only Stellantis is held")
+    }
+
     func testStoppingABillFreesItsMoneyRightAway() {
         let store = makeStore()
         for (m, amount) in [(7, 12_000), (8, 9_000), (9, 15_000)] {
