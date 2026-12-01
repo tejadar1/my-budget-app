@@ -27,7 +27,7 @@ extension BudgetStore {
         let month = thisMonth
         let start = MonthStart(
             month: month,
-            wrapUpLeft: monthCheckIn().map { [$0.savingsShort, $0.cardsShort, $0.unspent, $0.overspent].filter { $0 > 0 }.count } ?? 0,
+            wrapUpLeft: monthCheckIn()?.decisions ?? 0,
             incomeChecked: done.contains(startKey("income", month)),
             planSet: data.originalLimits?[Self.monthKey(month)] != nil || done.contains(startKey("plan", month)),
             finished: done.contains(startKey("finished", month)))

@@ -1971,6 +1971,10 @@ final class BudgetStoreTests: XCTestCase {
         XCTAssertEqual(o.limit, 40_000)
         XCTAssertEqual(o.perWeek, 40_000 * 7 / 30)
         XCTAssertTrue(store.monthCheckIn()?.repeats.contains(o) ?? false, "part of Wrap up")
+        let check = store.monthCheckIn()!
+        XCTAssertEqual(check.decisions, check.repeats.count
+                       + [check.savingsShort, check.cardsShort, check.unspent, check.overspent].filter { $0 > 0 }.count)
+        XCTAssertEqual(store.monthStart()?.wrapUpLeft ?? check.decisions, check.decisions, "Start the month counts it too")
 
         // Bring it back down: the limit stays, and it isn't asked again this month.
         let saved = store.data

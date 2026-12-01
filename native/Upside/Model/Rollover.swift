@@ -102,7 +102,12 @@ extension BudgetStore {
             let free = unspent - overThisMonth
             return free >= 1_000 ? free / 100 * 100 : 0
         }
-        var isEmpty: Bool { savingsShort == 0 && cardsShort == 0 && unspent == 0 && overspent == 0 && repeats.isEmpty }
+        var isEmpty: Bool { decisions == 0 }
+        /// What's left to decide. Budget, Start the month and Wrap up all
+        /// count it here, so they can't disagree.
+        var decisions: Int {
+            [savingsShort, cardsShort, unspent, overspent].filter { $0 > 0 }.count + repeats.count
+        }
     }
 
     enum CheckInItem: String { case savings, cards, overspent }

@@ -16,7 +16,7 @@ struct MonthStartSheet: View {
         let plan = store.monthPlan(month)
         // Last month's decisions, whether or not the start is still offered,
         // so this page and Needs attention never disagree.
-        let wrapUpLeft = store.monthCheckIn().map { [$0.savingsShort, $0.cardsShort, $0.unspent, $0.overspent].filter { $0 > 0 }.count } ?? 0
+        let wrapUpLeft = store.monthCheckIn()?.decisions ?? 0
         NavigationStack {
             List {
                 Section {
