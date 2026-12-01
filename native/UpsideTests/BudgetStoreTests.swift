@@ -1954,6 +1954,41 @@ final class BudgetStoreTests: XCTestCase {
         XCTAssertEqual(store.monthPlan(store.month(-1, from: this)).paidBack, 0, "the month that went over isn't touched")
     }
 
+    /// Dining over its limit two months running: Wrap up asks about the cause,
+    /// recommends bringing it back down when the budget is tight, and asks once.
+    func testACategoryOverMonthAfterMonthIsAskedAboutAtWrapUp() {
+        let store = makeStore()  // October
+        store.setLimit("dining", 40_000)
+        for m in [8, 9] {
+            store.data.transactions.append(Transaction(id: "d\(m)", accountId: "r", date: date(2026, m, 15),
+                                                       amount: -52_000, payee: "Olive Garden", categoryId: "dining"))
+        }
+        guard let o = store.repeatOverruns().first(where: { $0.category.id == "dining" }) else {
+            return XCTFail("two months over")
+        }
+        XCTAssertEqual(o.months, 2)
+        XCTAssertEqual(o.usualSpent, 52_000)
+        XCTAssertEqual(o.limit, 40_000)
+        XCTAssertEqual(o.perWeek, 40_000 * 7 / 30)
+        XCTAssertTrue(store.monthCheckIn()?.repeats.contains(o) ?? false, "part of Wrap up")
+
+        // Bring it back down: the limit stays, and it isn't asked again this month.
+        let saved = store.data
+        store.answerRepeatOverrun(o, .cutBack)
+        XCTAssertEqual(store.category("dining")?.limit, 40_000)
+        XCTAssertTrue(store.repeatOverruns().isEmpty)
+
+        // Raise it: the limit becomes what it really costs, from now on.
+        store.data = saved
+        store.answerRepeatOverrun(o, .raise)
+        XCTAssertEqual(store.category("dining")?.limit, 52_000)
+
+        // One month over isn't a pattern.
+        store.data = saved
+        store.data.transactions.removeAll { $0.id == "d8" }
+        XCTAssertNil(store.repeatOverruns().first { $0.category.id == "dining" })
+    }
+
     func testMonthEndCheckInCatchesUpWhatWasntMoved() {
         let store = makeStore()
         store.data.priorities = Priorities(savings: 50_000)  // $500 a month

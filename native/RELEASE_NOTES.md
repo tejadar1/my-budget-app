@@ -3,6 +3,7 @@
 Newest first. The top section goes into TestFlight's "What to Test" for each build.
 
 ## Next
+- Wrap up asks about the cause, not just the bill: a category over its limit 2–3 months in a row ("Dining went over 3 months in a row: about $520 a month against $400"). When the budget's tight it recommends bringing it back down, with a weekly amount to aim for, or easing down halfway first; raising the limit is offered only when there's room.
 - A stopped bill now leaves its category's usual everywhere at once: Plan, the Budget card, Bills, suggested limits and the emergency-fund estimate all agree.
 - Fixed: a stopped bill kept being held in its category when it had been stopped while sorted somewhere else (a car loan stopped as "Loans" whose payments are in Car payment). It's found by its payments now, at any price and under any wording from the same company ("WELLS FARGO AUTO PMT" for Wells Fargo), unless another running bill in that category is from the same company. A category's page lists its stopped bills and how much each was taking out of the usual.
 

@@ -169,7 +169,48 @@ struct CheckInSheet: View {
         if check.overspent > 0 {
             steps.append(overspentStep(check, plan: plan))
         }
+        for overrun in check.repeats { steps.append(repeatStep(overrun)) }
         return steps
+    }
+
+    /// A category over its limit month after month: bring it back down
+    /// (recommended when the budget is tight), ease down, or make the limit
+    /// what it really costs when there's room.
+    private func repeatStep(_ o: RepeatOverrun) -> Step {
+        let name = o.category.name
+        let tight = store.shouldCutBack(o)
+        let cut = Choice(title: "Bring it back down to \(Money.short(o.limit))",
+                         note: "About \(Money.short(o.perWeek)) a week. Its page shows if it’s ahead of pace.") {
+            store.answerRepeatOverrun(o, .cutBack)
+        }
+        var choices: [Choice] = []
+        var ease: Choice?
+        if let to = o.easeTo {
+            ease = Choice(title: "Ease down: \(Money.short(to)) in \(thisName)",
+                          note: "Halfway this month, then \(Money.short(o.limit)).") {
+                store.answerRepeatOverrun(o, .easeDown)
+            }
+        }
+        var raise: Choice?
+        if o.raiseFits {
+            raise = Choice(title: "Raise it to \(Money.short(o.usualSpent))",
+                           note: "There’s room in your plan for what it really costs.") {
+                store.answerRepeatOverrun(o, .raise)
+            }
+        }
+        if tight {
+            choices = [cut] + [ease].compactMap { $0 } + [raise].compactMap { $0 }
+        } else {
+            choices = [raise].compactMap { $0 } + [cut] + [ease].compactMap { $0 }
+        }
+        let why = tight
+            ? (o.raiseFits ? "\(lastName) ended over, so the budget needs it to come down."
+                           : "There’s no room in your plan to raise it, so it has to come down.")
+            : "There’s room to make the limit what it really costs, or keep it and cut back."
+        return Step(symbol: "repeat.circle",
+                    title: "\(name) went over \(o.months) months in a row",
+                    message: "It’s been about \(Money.short(o.usualSpent)) a month against a \(Money.short(o.limit)) limit. Paying back each month doesn’t fix that. \(why)",
+                    choices: choices)
     }
 
     /// Last month went over: pay it back (all now, or spread out when it

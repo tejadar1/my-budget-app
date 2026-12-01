@@ -16,6 +16,7 @@ here and the app ever disagree, the app is wrong. Amounts are cents.
 | Usual income is a typical paycheck (lower quarter), per source; a source quiet for 5 weeks (3 for weekly) stops counting, unless it paid this month or you said it's still paying | `testUsualPayIgnoresOvertimeAndTheSocialSecurityBump`, `testIncomePotAddsEachPersonAndDropsStoppedPay` |
 | Last month's leftover counts toward this month's overspending first; only the rest can go to savings or cards | `testLastMonthsLeftoverCoversThisMonthsOverspendingFirst` |
 | A month that ends over is paid back from the next month, or spread over up to 6 months so each share is under a fifth of a month's spending money; the shares add up exactly, and the month that went over keeps its own numbers | `testLastMonthsOverspendingIsPaidBackFromThisMonth`, `testABigOverspendIsSpreadOverMonthsThatAddUp` |
+| A category over its limit 2–3 finished months in a row is asked about once at Wrap up; when last month ended over or a higher limit doesn't fit, bringing it back down comes first, and raising is offered only when it fits | `testACategoryOverMonthAfterMonthIsAskedAboutAtWrapUp` |
 | A finished month keeps its savings, card paydown, goals and trips as planned then | `testThePastDoesntChangeWhenSettingsDo`, `testLastMonthKeepsTheSavingsCardsAndGoalsItHad` |
 
 ## Bills

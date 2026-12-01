@@ -102,6 +102,7 @@ extension BudgetStore {
             items.append(.monthStart(done: start.stepsDone))
         } else if let check = monthCheckIn() {
             let decisions = [check.savingsShort, check.cardsShort, check.unspent, check.overspent].filter { $0 > 0 }.count
+                + check.repeats.count
             items.append(.checkIn(decisions: decisions))
         }
         if !toCheck.isEmpty { items.append(.toCheck(count: toCheck.count)) }
