@@ -399,6 +399,7 @@ private struct BillCategorySheet: View {
                     }
                 }
 
+                stoppedSection
                 if !b.others.isEmpty {
                     Section("Other charges this month") {
                         ForEach(b.others) { TransactionRow(transaction: $0) }
@@ -438,6 +439,30 @@ private struct BillCategorySheet: View {
         }
         if let due = item.bill.dueDate { return "Due \(due.formatted(.dateTime.month(.abbreviated).day()))" }
         return "Not yet this month"
+    }
+
+    /// Stopped bills whose past payments are left out of this category's usual.
+    @ViewBuilder private var stoppedSection: some View {
+        let stopped = store.stoppedIn(categoryId, before: store.currentMonth)
+        if !stopped.isEmpty {
+            Section {
+                ForEach(stopped, id: \.stop.id) { item in
+                    AmountRow {
+                        VStack(alignment: .leading, spacing: 3) {
+                            Text(Merchant.clean(item.stop.name))
+                            Text("Stopped · not held").font(.footnote).foregroundStyle(.secondary)
+                        }
+                    } amount: {
+                        Text(item.share > 0 ? "−\(Money.short(item.share)) from the usual" : "not in the usual").monospacedDigit().foregroundStyle(.secondary)
+                    }
+                    .accessibilityElement(children: .combine)
+                }
+            } header: {
+                Text("Stopped")
+            } footer: {
+                Text("Its past payments are left out of the usual, so nothing is held for it.")
+            }
+        }
     }
 
     private func explanation(_ b: BudgetStore.BillBreakdown, held: Cents) -> String {

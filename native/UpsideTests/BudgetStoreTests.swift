@@ -693,6 +693,28 @@ final class BudgetStoreTests: XCTestCase {
         XCTAssertEqual(store.monthPlan(store.currentMonth).bills, 15_000)
     }
 
+    /// A stopped car payment leaves Car payment's usual even when it was
+    /// stopped while sorted somewhere else, so only the other loan is held.
+    func testAStoppedBillLeavesItsCategorysUsualWhereverItWasSorted() {
+        let store = makeStore()  // October
+        for m in [7, 8, 9] {
+            store.data.transactions.append(Transaction(id: "s\(m)", accountId: "r", date: date(2026, m, 23),
+                                                       amount: -46_550, payee: "Stellantis", categoryId: "carpayment"))
+            store.data.transactions.append(Transaction(id: "a\(m)", accountId: "r", date: date(2026, m, 5),
+                                                       amount: -60_000, payee: "Ally Auto", categoryId: "carpayment"))
+        }
+        let october = store.currentMonth
+        let held = { store.billLines(october).first { $0.category.id == "carpayment" }?.expected ?? 0 }
+        XCTAssertEqual(held(), 106_550, "both loans")
+
+        // Stopped while the bill was sorted as a loan; its payments are in Car payment.
+        store.data.stoppedBills = [StoppedBill(id: BudgetStore.payeeKey("Ally Auto"), name: "Ally Auto",
+                                               categoryId: "loans", amount: 60_000, from: october)]
+        XCTAssertEqual(held(), 46_550, "only Stellantis is held")
+        XCTAssertEqual(store.stoppedIn("carpayment", before: october).first?.share, 60_000, "shown on the category page")
+        XCTAssertTrue(store.stoppedIn("utilities", before: october).isEmpty)
+    }
+
     func testStoppingABillFreesItsMoneyRightAway() {
         let store = makeStore()
         for (m, amount) in [(7, 12_000), (8, 9_000), (9, 15_000)] {

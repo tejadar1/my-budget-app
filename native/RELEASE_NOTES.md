@@ -2,6 +2,9 @@
 
 Newest first. The top section goes into TestFlight's "What to Test" for each build.
 
+## Next
+- Fixed: a stopped bill kept being held in its category when it had been stopped while sorted somewhere else (a car loan stopped as "Loans" whose payments are in Car payment). It's found by its payments now. A category's page lists its stopped bills and how much each was taking out of the usual.
+
 ## 0.41: Pay it back
 - Overspending gets paid back: when a month ends over, Wrap up offers to pay it back from the next month, so overspending can't pile up on cards or out of savings. A big one can be spread out ("$146 a month for 3 months") so one bad month doesn't leave the next with nothing. The Budget card shows "Paying back November · 1 of 3".
 - Wrap up says where overspending likely came from: if your cards grew that month, it most likely went on a card, and paying it back keeps it from becoming debt.

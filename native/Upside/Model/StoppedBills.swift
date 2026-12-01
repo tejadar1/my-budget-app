@@ -51,9 +51,19 @@ extension BudgetStore {
     /// What stopped bills added to a category's usual (its 3-month
     /// average) before `month`, so the usual can leave them out.
     func stoppedShare(_ categoryId: String, before month: Date) -> Cents {
-        stoppedBills.filter { $0.categoryId == categoryId && $0.from <= month }.reduce(0) { sum, stop in
+        stoppedIn(categoryId, before: month).reduce(0) { $0 + $1.share }
+    }
+
+    /// The stopped bills in a category's usual, each with what it added.
+    /// Found by its charges in this category, whatever category the bill
+    /// was in when it was stopped (a payment re-sorted from Loans to Car
+    /// payment still leaves Car payment's usual).
+    func stoppedIn(_ categoryId: String, before month: Date) -> [(stop: StoppedBill, share: Cents)] {
+        stoppedBills.filter { $0.from <= month }.compactMap { stop in
             let txns = spendingTransactions.filter { $0.categoryId == categoryId && Self.charge($0, isFor: stop.id) }
-            return sum + max(0, -(perAccountAverage(txns, before: month) ?? 0))
+            let share = max(0, -(perAccountAverage(txns, before: month) ?? 0))
+            guard share > 0 || stop.categoryId == categoryId else { return nil }
+            return (stop, share)
         }
     }
 
