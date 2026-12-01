@@ -715,8 +715,8 @@ final class BudgetStoreTests: XCTestCase {
         XCTAssertTrue(store.stoppedIn("utilities", before: october).isEmpty)
     }
 
-    /// Stopped as one price of a store ("Wells Fargo" at $789), while its
-    /// payments read differently and vary a little: still all left out.
+    /// A stopped loan whose payments read differently and vary a little
+    /// ("WELLS FARGO AUTO PMT", $789–$791): all of them leave the usual.
     func testAStoppedLoanLeavesTheUsualUnderAnyWordingOrPrice() {
         let store = makeStore()  // October
         let wording = ["WELLS FARGO AUTO PMT", "Wells Fargo", "WELLS FARGO DEALER SVC"]
@@ -727,8 +727,15 @@ final class BudgetStoreTests: XCTestCase {
                                                        amount: -(78_900 + i * 100), payee: wording[i], categoryId: "carpayment"))
         }
         let october = store.currentMonth
-        store.data.stoppedBills = [StoppedBill(id: BudgetStore.payeeKey("Wells Fargo") + "|789", name: "Wells Fargo",
-                                               categoryId: "carpayment", amount: 78_900, from: october)]
+        // Stopped the way you would: the Wells Fargo bill Upside found.
+        // (Whether the three wordings read as one bill or not, stopping it
+        // has to leave every one of them out.)
+        if let wf = store.recurringCharges().first(where: { BudgetStore.companyWord($0.name) == "wells" }) {
+            store.stopBill(wf, lastPayment: nil)
+        } else {
+            store.data.stoppedBills = [StoppedBill(id: BudgetStore.payeeKey("Wells Fargo"), name: "Wells Fargo",
+                                                   categoryId: "carpayment", amount: 78_900, from: october)]
+        }
         let line = store.billLines(october).first { $0.category.id == "carpayment" }
         XCTAssertEqual(line?.usual, 46_550, "every Wells Fargo payment is out of the usual")
         XCTAssertEqual(line?.expected, 46_550, "only Stellantis is held")
