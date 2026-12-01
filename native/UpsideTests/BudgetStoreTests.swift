@@ -2013,12 +2013,12 @@ final class BudgetStoreTests: XCTestCase {
         XCTAssertEqual(food.groceries, amounts["groceries"] ?? 0)
 
         // Needs + wants = spending; moving Dining to needs only moves it.
-        let before = store.split(in: last)
+        let before = store.takeHomeSplit(in: last)
         XCTAssertEqual(before.needs + before.wants, store.totalSpent(in: last))
         XCTAssertEqual(store.kind(of: store.category("dining")!), .want)
         XCTAssertEqual(store.kind(of: store.category("groceries")!), .need)
         store.setKind(.need, for: "dining")
-        let after = store.split(in: last)
+        let after = store.takeHomeSplit(in: last)
         XCTAssertEqual(after.needs, before.needs + (amounts["dining"] ?? 0))
         XCTAssertEqual(after.needs + after.wants, before.needs + before.wants)
         XCTAssertEqual(after.saved, before.saved, "saved doesn't depend on labels")

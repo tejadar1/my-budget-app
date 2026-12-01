@@ -63,7 +63,7 @@ extension BudgetStore {
 
     /// Needs, wants and saved (savings moved plus extra card paydown) for
     /// `month`, against the 50/30/20 guide.
-    struct Split: Equatable {
+    struct TakeHomeSplit: Equatable {
         var income: Cents
         var needs: Cents
         var wants: Cents
@@ -71,12 +71,12 @@ extension BudgetStore {
         func share(_ amount: Cents) -> Double? { BudgetStore.share(amount, of: income) }
     }
 
-    func split(in month: Date) -> Split {
+    func takeHomeSplit(in month: Date) -> TakeHomeSplit {
         var needs = 0, wants = 0
         for (id, amount) in categoryAmounts(in: month) {
             if let c = category(id), kind(of: c) == .need { needs += amount } else { wants += amount }
         }
-        return Split(income: income(in: month), needs: needs, wants: wants,
+        return TakeHomeSplit(income: income(in: month), needs: needs, wants: wants,
                      saved: max(0, savedAndInvested(in: month)) + extraCardPayoff(in: month))
     }
 }

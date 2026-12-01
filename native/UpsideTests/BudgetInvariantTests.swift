@@ -113,7 +113,7 @@ final class BudgetInvariantTests: XCTestCase {
         // wants are the same money, however categories are labelled.
         let amounts = s.categoryAmounts(in: month)
         XCTAssertEqual(amounts.values.reduce(0, +), s.totalSpent(in: month), "\(label): category shares add up", file: file, line: line)
-        let split = s.split(in: month)
+        let split = s.takeHomeSplit(in: month)
         XCTAssertEqual(split.needs + split.wants, s.totalSpent(in: month), "\(label): needs + wants = spent", file: file, line: line)
         // One "to spend" and one "committed", whichever screen asks.
         XCTAssertEqual(cost.toSpend, plan.toSpend, "\(label): Over the plan and Budget agree on to spend", file: file, line: line)

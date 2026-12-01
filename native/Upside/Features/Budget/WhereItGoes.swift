@@ -9,10 +9,10 @@ struct WhereItGoesSection: View {
     let month: Date
 
     var body: some View {
-        let split = store.split(in: month)
+        let split = store.takeHomeSplit(in: month)
         if split.income > 0 {
             Section {
-                SplitBar(split: split)
+                TakeHomeSplitBar(split: split)
                 food
                 ForEach(rows(split.income), id: \.category.id) { row in
                     NavigationLink(value: Route.category(row.category.id, month)) {
@@ -46,7 +46,7 @@ struct WhereItGoesSection: View {
                 } amount: {
                     Text(Self.percent(out)).monospacedDigit()
                 }
-                ShareBar(value: out, mark: Benchmarks.eatingOutShare, color: .orange)
+                TypicalShareBar(value: out, mark: Benchmarks.eatingOutShare, color: .orange)
                 Text("\(Money.short(food.eatingOut)) eating out · \(Money.short(food.groceries)) groceries. Typical: about \(Self.percent(Benchmarks.eatingOutShare)) (\(Benchmarks.eatingOutSource)).")
                     .font(.footnote).foregroundStyle(.secondary)
             }
@@ -74,8 +74,8 @@ struct WhereItGoesSection: View {
 }
 
 /// Needs · wants · saved as one bar, with the 50/30/20 guide under it.
-private struct SplitBar: View {
-    let split: BudgetStore.Split
+private struct TakeHomeSplitBar: View {
+    let split: BudgetStore.TakeHomeSplit
 
     struct Part: Identifiable {
         var name: String
@@ -122,7 +122,7 @@ private struct SplitBar: View {
 }
 
 /// A share as a thin bar with a tick at the typical value.
-private struct ShareBar: View {
+private struct TypicalShareBar: View {
     let value: Double
     let mark: Double
     let color: Color
