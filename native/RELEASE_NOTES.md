@@ -3,6 +3,7 @@
 Newest first. The top section goes into TestFlight's "What to Test" for each build.
 
 ## Next
+- A stopped bill now leaves its category's usual everywhere at once: Plan, the Budget card, Bills, suggested limits and the emergency-fund estimate all agree.
 - Fixed: a stopped bill kept being held in its category when it had been stopped while sorted somewhere else (a car loan stopped as "Loans" whose payments are in Car payment). It's found by its payments now, at any price and under any wording from the same company ("WELLS FARGO AUTO PMT" for Wells Fargo), unless another running bill in that category is from the same company. A category's page lists its stopped bills and how much each was taking out of the usual.
 
 ## 0.41: Pay it back

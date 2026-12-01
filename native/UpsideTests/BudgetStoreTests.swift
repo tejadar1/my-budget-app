@@ -732,6 +732,32 @@ final class BudgetStoreTests: XCTestCase {
         let line = store.billLines(october).first { $0.category.id == "carpayment" }
         XCTAssertEqual(line?.usual, 46_550, "every Wells Fargo payment is out of the usual")
         XCTAssertEqual(line?.expected, 46_550, "only Stellantis is held")
+        // Every screen's usual agrees: Plan, limits, essentials and the category page.
+        XCTAssertEqual(store.averageSpent("carpayment", before: october), 46_550)
+        XCTAssertEqual(store.billBreakdown("carpayment").usual, 46_550)
+        XCTAssertEqual(store.monthPlan(october).bills, store.billLines(october).reduce(0) { $0 + $1.expected })
+        // The months before it stopped keep it.
+        XCTAssertEqual(store.averageSpent("carpayment", before: store.month(-1, from: october)),
+                       store.averageSpentIncludingStopped("carpayment", before: store.month(-1, from: october)))
+    }
+
+    /// Stopping a subscription lowers its category's usual right
+    /// away, so suggested limits and Plan stop budgeting for it.
+    func testAStoppedSubscriptionLeavesItsCategorysUsualEverywhere() {
+        let store = makeStore()  // October
+        for m in [7, 8, 9] {
+            store.data.transactions.append(Transaction(id: "n\(m)", accountId: "r", date: date(2026, m, 8),
+                                                       amount: -1_799, payee: "Netflix", categoryId: "subscriptions"))
+            store.data.transactions.append(Transaction(id: "p\(m)", accountId: "r", date: date(2026, m, 12),
+                                                       amount: -1_199, payee: "Spotify", categoryId: "subscriptions"))
+        }
+        let october = store.currentMonth
+        XCTAssertEqual(store.averageSpent("subscriptions", before: october), 2_998)
+        let netflix = store.recurringCharges().first { $0.name == "Netflix" }!
+        store.stopBill(netflix, afterThisMonth: false)
+        XCTAssertEqual(store.averageSpent("subscriptions", before: october), 1_199, "only Spotify")
+        let category = store.category("subscriptions")!
+        XCTAssertEqual(store.limitFromAverage(category), 2_000, "Use my averages: Spotify, rounded up to $10")
     }
 
     func testStoppingABillFreesItsMoneyRightAway() {

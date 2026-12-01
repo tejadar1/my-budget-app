@@ -370,7 +370,17 @@ final class BudgetStore {
         averageIncomeSmoothed(before: month)
     }
 
+    /// A category's usual month (3-month average). A bill you stopped is
+    /// left out from the month it stops, so every screen (Budget, Plan,
+    /// limits, essentials, trends) stops counting it at once.
     func averageSpent(_ categoryId: String, before month: Date) -> Cents? {
+        averageSpentIncludingStopped(categoryId, before: month)
+            .map { max(0, $0 - stoppedShare(categoryId, before: month)) }
+    }
+
+    /// The usual with stopped bills still in (their share is taken out by
+    /// the caller, with the running bills known).
+    func averageSpentIncludingStopped(_ categoryId: String, before month: Date) -> Cents? {
         let txns = spendingTransactions.filter { $0.categoryId == categoryId && ($0.tripId == nil || categoryId == "travel") }
         return perAccountAverage(txns, before: month).map { max(0, -$0) }
     }

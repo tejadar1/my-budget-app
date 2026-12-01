@@ -64,15 +64,21 @@ extension BudgetStore {
     /// running in the category is from that company too.
     func stoppedIn(_ categoryId: String, before month: Date,
                    keeping known: [Recurring]? = nil) -> [(stop: StoppedBill, share: Cents)] {
-        let running = (known ?? recurringCharges()).filter { $0.categoryId == categoryId }
+        let stops = stoppedBills.filter { $0.from <= month }
+        guard !stops.isEmpty else { return [] }
+        // Without the running bills at hand (a quick usual), match by payee
+        // only; another wording of the same company needs them, so it can't
+        // take a running bill's payments.
+        let running = (known ?? []).filter { $0.categoryId == categoryId }
         let runningCompanies = Set(running.compactMap { Self.companyWord($0.name) })
-        return stoppedBills.filter { $0.from <= month }.compactMap { stop in
+        return stops.compactMap { stop in
             let key = String(stop.id.split(separator: "|").first ?? "")
-            let company = Self.companyWord(stop.name).flatMap { runningCompanies.contains($0) ? nil : $0 }
+            let company = known == nil ? nil
+                : Self.companyWord(stop.name).flatMap { runningCompanies.contains($0) ? nil : $0 }
             let txns = spendingTransactions.filter { t in
                 guard t.categoryId == categoryId, !running.contains(where: { Self.charge(t, isFor: $0.id) }) else { return false }
-                if company == nil { return Self.charge(t, isFor: stop.id) }
-                return Self.payeeKey(t.payee) == key || Self.companyWord(t.payee) == company
+                if Self.payeeKey(t.payee) == key { return true }
+                return company != nil && Self.companyWord(t.payee) == company
             }
             let share = max(0, -(perAccountAverage(txns, before: month) ?? 0))
             guard share > 0 || stop.categoryId == categoryId else { return nil }

@@ -443,7 +443,7 @@ private struct BillCategorySheet: View {
 
     /// Stopped bills whose past payments are left out of this category's usual.
     @ViewBuilder private var stoppedSection: some View {
-        let stopped = store.stoppedIn(categoryId, before: store.currentMonth)
+        let stopped = store.stoppedIn(categoryId, before: store.currentMonth, keeping: store.recurringCharges())
         if !stopped.isEmpty {
             Section {
                 ForEach(stopped, id: \.stop.id) { item in
