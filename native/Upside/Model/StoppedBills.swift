@@ -77,6 +77,10 @@ extension BudgetStore {
                 : Self.companyWord(stop.name).flatMap { runningCompanies.contains($0) ? nil : $0 }
             let txns = spendingTransactions.filter { t in
                 guard t.categoryId == categoryId, !running.contains(where: { Self.charge(t, isFor: $0.id) }) else { return false }
+                // One price of a store that bills several things (Apple: iCloud
+                // and Apple One): without the running bills at hand to set the
+                // others aside, only that price is the stopped bill's.
+                if known == nil && stop.id.contains("|") { return Self.charge(t, isFor: stop.id) }
                 if Self.payeeKey(t.payee) == key { return true }
                 return company != nil && Self.companyWord(t.payee) == company
             }

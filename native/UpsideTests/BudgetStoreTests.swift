@@ -2078,6 +2078,25 @@ final class BudgetStoreTests: XCTestCase {
         XCTAssertLessThanOrEqual(tight.values.reduce(0, +), mine.values.reduce(0, +))
     }
 
+    /// Stopping one of a store's subscriptions (iCloud) leaves its other
+    /// one (Apple One) in the usual, on every screen.
+    func testStoppingOneOfAStoresSubscriptionsKeepsTheOther() {
+        let store = makeStore()  // October
+        for m in [7, 8, 9] {
+            store.data.transactions.append(Transaction(id: "ic\(m)", accountId: "r", date: date(2026, m, 3),
+                                                       amount: -299, payee: "APPLE.COM/BILL", categoryId: "subscriptions"))
+            store.data.transactions.append(Transaction(id: "a1\(m)", accountId: "r", date: date(2026, m, 18),
+                                                       amount: -1_995, payee: "APPLE.COM/BILL", categoryId: "subscriptions"))
+        }
+        let october = store.currentMonth
+        let usual = store.averageSpent("subscriptions", before: october) ?? 0
+        XCTAssertEqual(usual, 2_294)
+        let id = BudgetStore.payeeKey("APPLE.COM/BILL") + "|2"
+        store.data.stoppedBills = [StoppedBill(id: id, name: "Apple", categoryId: "subscriptions", amount: 299, from: october)]
+        XCTAssertEqual(store.averageSpent("subscriptions", before: october), 1_995, "only iCloud leaves")
+        XCTAssertEqual(store.billLines(october).first { $0.category.id == "subscriptions" }?.usual, 1_995, "Bills agrees")
+    }
+
     func testMonthEndCheckInCatchesUpWhatWasntMoved() {
         let store = makeStore()
         store.data.priorities = Priorities(savings: 50_000)  // $500 a month

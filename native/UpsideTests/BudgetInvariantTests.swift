@@ -191,7 +191,61 @@ final class BudgetInvariantTests: XCTestCase {
                 let before = s.monthPlan(month)
                 let beforeCost = s.overrunCost(in: month)
                 let beforeLimits = s.everydayCategories.map { s.limit($0, in: month) }
-                switch Int.random(in: 0...7, using: &rng) {
+                switch Int.random(in: 0...12, using: &rng) {
+                case 8:
+                    // Pay back overspending, all now or spread: this month has
+                    // exactly the first share less; last month doesn't move.
+                    let last = s.month(-1, from: month)
+                    let lastBefore = s.monthPlan(last)
+                    let amount = Int.random(in: 1...40, using: &rng) * 2_500
+                    let months = Int.random(in: 1...3, using: &rng)
+                    let first = Payback(id: "", start: month, total: amount, months: months).share(0)
+                    // Paying back the same month again replaces the earlier choice.
+                    let replaced = s.data.paybacks?.first { $0.id == BudgetStore.monthKey(last) }?.share(0) ?? 0
+                    s.payBackOverspending(amount, over: months, for: last)
+                    XCTAssertEqual(s.monthPlan(month).toSpend, before.toSpend - first + replaced, "\(label): pay-back takes its share")
+                    XCTAssertEqual(s.monthPlan(last), lastBefore, "\(label): the month that went over is untouched")
+                case 9:
+                    // Stop a bill and keep it stopped: bills and every usual only go down.
+                    guard let bill = s.recurringCharges().randomElement(using: &rng) else { break }
+                    let usuals = s.expenseCategories.map { s.averageSpent($0.id, before: month) ?? 0 }
+                    s.stopBill(bill, afterThisMonth: Bool.random(using: &rng))
+                    XCTAssertLessThanOrEqual(s.monthPlan(month).bills, before.bills, "\(label): stopping never adds bills")
+                    for (c, was) in zip(s.expenseCategories, usuals) {
+                        XCTAssertLessThanOrEqual(s.averageSpent(c.id, before: month) ?? 0, was, "\(label): \(c.id) usual only drops")
+                    }
+                case 10:
+                    // Need or want is a label: no money number moves.
+                    let c = s.everydayCategories.randomElement(using: &rng)!
+                    s.setKind(Bool.random(using: &rng) ? .need : .want, for: c.id)
+                    XCTAssertEqual(s.monthPlan(month), before, "\(label): a label changes nothing")
+                case 11:
+                    // Fit my limits from your own limits: never above yours,
+                    // never below what's spent, and it fits when it can.
+                    let mine: [String: Cents] = s.everydayCategories.reduce(into: [:]) { r, c in
+                        if let l = s.plannedLimit(c, in: month), l > 0 { r[c.id] = l }
+                    }
+                    let fitted = s.recommendedLimits(toSpend: before.toSpend, from: mine)
+                    for (id, value) in fitted {
+                        if let own = mine[id], let c = s.category(id) {
+                            XCTAssertLessThanOrEqual(value, max(own, s.spentFloor(c, in: month)), "\(label): \(id) not raised")
+                        }
+                        if let c = s.category(id) {
+                            XCTAssertGreaterThanOrEqual(value, s.spentFloor(c, in: month), "\(label): \(id) not below spent")
+                        }
+                    }
+                case 12:
+                    // Wrap up: last month's leftover counts toward this month's
+                    // overspending first; a repeat overrun answered "cut back"
+                    // changes no money.
+                    if let check = s.monthCheckIn(), check.unspent > 0 {
+                        let cover = min(check.unspent, check.overThisMonth)
+                        s.useLeftover(check, as: .keep)
+                        XCTAssertEqual(s.monthPlan(month).toSpend, before.toSpend + cover, "\(label): only the covering part is counted")
+                    } else if let o = s.repeatOverruns().first {
+                        s.answerRepeatOverrun(o, .cutBack)
+                        XCTAssertEqual(s.monthPlan(month), before, "\(label): cutting back changes no money")
+                    }
                 case 0:
                     // Choose what gives, any choice offered.
                     guard let option = beforeCost.options.randomElement(using: &rng) else { break }
@@ -330,6 +384,10 @@ extension BudgetInvariantTests {
             s.data.priorities = Priorities(savings: 123_400, cardPaydown: 56_700)
             s.data.tripFund = TripFund(monthly: 77_700, start: date(2026, 6, 1))
             s.setLimit("dining", 1_000)
+            // And the newer ones: a pay-back, a stopped bill, a need/want label.
+            s.payBackOverspending(50_000, over: 3, for: september)
+            if let bill = s.recurringCharges().first { s.stopBill(bill, lastPayment: nil) }
+            s.setKind(.need, for: "dining")
             let after = s.monthPlan(september)
             let label = "household \(seed)"
             XCTAssertEqual(after.savings, before.savings, "\(label): September's savings")
