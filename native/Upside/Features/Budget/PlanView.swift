@@ -328,9 +328,11 @@ struct PlanView: View {
             // from what you usually spend; once the month is underway, cover
             // overspending (this month only, nothing else moves).
             let overs = overCount()
+            // Planning has no row here (its one action is in "Why it doesn't
+            // fit"), except to show what Fit my limits did.
+            if adjusting || (fixNote != nil && !fixAtTop) {
             VStack(spacing: 8) {
                 if !adjusting {
-                    // Planning: the one action is in "Why it doesn't fit", and only when they don't.
                     EmptyView()
                 } else if n.short || store.overrunCost(in: month).needed > 0 {
                     // One problem, one sentence, one button.
@@ -372,6 +374,7 @@ struct PlanView: View {
             }
             .padding(.vertical, 4)
             .listRowSeparator(.hidden)
+            }
             // Categories with no limit, no usual and nothing spent wait behind a button.
             let unused = store.everydayCategories.filter { c in
                 (limits[c.id] ?? 0) == 0 && (store.averageSpent(c.id, before: month) ?? 0) == 0
