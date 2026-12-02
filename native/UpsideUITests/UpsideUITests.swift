@@ -202,4 +202,52 @@ final class UpsideUITests: XCTestCase {
         XCTAssertTrue(scrollTo(app.buttons["Not income"]), "the action is right there, no long-press")
         app.buttons["Done"].tap()
     }
+
+    // MARK: - Newer screens, end to end
+
+    func testTrendsShowsWhereItGoes() {
+        launch("-open", "trends")
+        let header = any("Where it goes in")
+        XCTAssertTrue(scrollTo(header), "last month as shares of take-home")
+        XCTAssertTrue(scrollTo(any("Needs")), "needs, wants and saved")
+        XCTAssertTrue(scrollTo(any("Food eaten out")), "food out against groceries")
+    }
+
+    func testACategoryCanCountAsANeedOrAWant() {
+        launch("-open", "category:dining")
+        let picker = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Counts as'")).firstMatch
+        XCTAssertTrue(scrollTo(picker), "Need / Want on the category page")
+        let shown = { "\(picker.label) \(picker.value as? String ?? "")" }
+        XCTAssertTrue(shown().contains("Want"), "dining starts as a want: \(shown())")
+        picker.tap()
+        let need = app.buttons["Need"]
+        XCTAssertTrue(need.waitForExistence(timeout: 5))
+        need.tap()
+        let deadline = Date().addingTimeInterval(5)
+        while !shown().contains("Need") && Date() < deadline { RunLoop.current.run(until: Date().addingTimeInterval(0.2)) }
+        XCTAssertTrue(shown().contains("Need"), "and it sticks: \(shown())")
+    }
+
+    func testPlanShowsYourLimitsWithoutTheOldClutter() {
+        launch("-open", "priorities")
+        XCTAssertTrue(app.navigationBars["Plan"].waitForExistence(timeout: 10))
+        XCTAssertTrue(scrollTo(any("Groceries")), "limits are listed")
+        XCTAssertFalse(any("Start from what you usually spend").exists)
+        XCTAssertFalse(any("a big cut").exists)
+        XCTAssertFalse(any("Step down to it instead").exists)
+        app.buttons["Cancel"].tap()
+    }
+
+    func testWrapUpShowsItsMath() {
+        launch("-open", "checkin")
+        XCTAssertTrue(app.buttons["Later"].waitForExistence(timeout: 10), "Wrap up opens")
+        // Whichever step comes first, a leftover step shows its math.
+        if any("left over from").exists {
+            XCTAssertTrue(any("to spend and").exists, "the leftover shows what there was and what was spent")
+        } else {
+            XCTAssertTrue(any("went over").exists || any("didn’t go").exists || any("in a row").exists,
+                          "another wrap-up step")
+        }
+        app.buttons["Later"].tap()
+    }
 }
