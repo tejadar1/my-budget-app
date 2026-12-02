@@ -2,7 +2,7 @@
 
 Newest first. The top section goes into TestFlight's "What to Test" for each build.
 
-## Next
+## 0.43.1: Fixes
 - Fixed: stopping one of a store's subscriptions (say iCloud, when Apple also bills Apple One) could take both out of Subscriptions' usual on some screens. Only the stopped one leaves now.
 
 ## 0.43: A simpler Plan
