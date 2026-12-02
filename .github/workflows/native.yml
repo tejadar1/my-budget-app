@@ -46,7 +46,7 @@ jobs:
   test-and-preview:
     needs: decide
     runs-on: ${{ vars.MAC_RUNNER || 'macos-26' }}
-    timeout-minutes: 60
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v6
 
