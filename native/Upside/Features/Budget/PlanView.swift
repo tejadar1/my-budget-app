@@ -37,6 +37,8 @@ struct PlanView: View {
     @State private var stopSteps: Set<String> = []
     /// What has to give, for limits past what there is (opened from Plan).
     @State private var showWhatGives = false
+    /// A bills category opened from "Why it doesn't fit".
+    @State private var checkingBills: BudgetStore.BillLine?
     /// Categories never used (no limit, no usual, nothing spent) stay tucked away.
     @State private var showUnused = false
 
@@ -136,6 +138,7 @@ struct PlanView: View {
                     ], income: n.income, carried: n.carried)
                 }
                 statusSection(n)
+                if n.short { whyItDoesntFit(n) }
                 incomeSection(n)
                 prioritiesSection(n).id("priorities")
                 limitsSection(n)
@@ -164,6 +167,12 @@ struct PlanView: View {
             }
             .onAppear(perform: load)
             .sheet(isPresented: $showWhatGives) { OverrunSheet(month: month, focus: nil) }
+            .sheet(item: $checkingBills) { line in
+                BillCategorySheet(categoryId: line.category.id,
+                                  monthName: month.formatted(.dateTime.month(.wide))) {
+                    store.undoable("\(line.category.name) paid for the month") { store.markBillCategoryDone(line.category.id) }
+                }
+            }
         }
     }
 
@@ -250,6 +259,74 @@ struct PlanView: View {
         if trips > 0 { return "\(Money.short(trips * 1200)) a year for trips" }
         let own = store.tripScheduleSetAside(in: month)
         return own > 0 ? "At $0, each trip saves its share: \(Money.short(own)) this month." : "Nothing set aside for trips."
+    }
+
+    /// When limits don't fit: how far, and where the rest of the gap is.
+    /// Cutting limits only goes so far, so bills holding more than usual,
+    /// a pay-back, savings and trips are each named with what they take,
+    /// and a bills category can be checked right here.
+    private func whyItDoesntFit(_ n: Numbers) -> some View {
+        let gap = n.committed - n.toSpend
+        let bills = store.billsAboveUsual(in: month)
+        let fitted = store.committedSpending(limits: n.recommended, in: month) - n.toSpend
+        let payback = store.paybacks(in: month).first
+        return Section {
+            Text("Limits are \(Money.short(gap)) more than the \(Money.short(n.toSpend)) left to spend after bills, savings and the rest.")
+                .font(.subheadline)
+            ForEach(bills) { line in
+                Button { checkingBills = line } label: {
+                    AmountRow {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("\(line.category.name): \(Money.short(line.expected)) this month")
+                            Text("Usually \(Money.short(line.usual)). Tap to see what’s counted: a new bill, one paid twice, or one to stop.")
+                                .font(.footnote).foregroundStyle(.secondary)
+                        }
+                    } amount: {
+                        Text("+\(Money.short(line.expected - line.usual))").monospacedDigit().foregroundStyle(Theme.warning)
+                    }
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+            }
+            if let payback {
+                let p = payback.payback
+                AmountRow {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Paying back \(store.month(-1, from: p.start).formatted(.dateTime.month(.wide)))")
+                        Text(p.months > 1 ? "\(payback.index + 1) of \(p.months)" : "All of it this month")
+                            .font(.footnote).foregroundStyle(.secondary)
+                    }
+                } amount: {
+                    Text("−\(Money.short(p.share(payback.index)))").monospacedDigit()
+                }
+                if p.months < 3, store.isInMonth(p.start, store.currentMonth) {
+                    Button("Spread it over 3 months instead") {
+                        withAnimation { store.spreadPayback(p.id, over: 3) }
+                    }
+                }
+            }
+            if savings > 0 || trips > 0 || paydown > 0 {
+                Text("Savings \(Money.short(savings * 100)), card paydown \(Money.short(paydown * 100)) and trips \(Money.short(n.tripCost)) come first. Lowering one above, for this month, makes room.")
+                    .font(.footnote).foregroundStyle(.secondary)
+            }
+            Button {
+                remember(atTop: false)
+                withAnimation { limits = dollars(n.recommended) }
+                fixNote = fitted > 50
+                    ? "Limits cut as far as Upside will go on its own. \(Money.short(fitted)) is still more than you have: it has to come from bills, savings, trips or income."
+                    : "Limits cut to fit what you have. Change any of them, then tap Save."
+            } label: {
+                Text(fitted > 50 ? "Cut limits as far as they’ll go" : "Fit limits to what I have")
+                    .frame(maxWidth: .infinity, minHeight: 34)
+            }
+            .buttonStyle(.bordered).tint(Theme.accent)
+        } header: {
+            Text("Why it doesn’t fit")
+        } footer: {
+            Text(fitted > 50
+                 ? "Even cut as far as they’ll go, limits are \(Money.short(fitted)) over. Upside won’t cut a flexible category by more than 60%, or below what’s already spent."
+                 : "Fitting cuts the most flexible categories (dining, shopping) the most.")
+        }
     }
 
     private func limitsSection(_ n: Numbers) -> some View {

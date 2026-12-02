@@ -18,6 +18,7 @@ here and the app ever disagree, the app is wrong. Amounts are cents.
 | A month that ends over is paid back from the next month, or spread over up to 6 months so each share is under a fifth of a month's spending money; the shares add up exactly, and the month that went over keeps its own numbers | `testLastMonthsOverspendingIsPaidBackFromThisMonth`, `testABigOverspendIsSpreadOverMonthsThatAddUp` |
 | A category over its limit 2–3 finished months in a row is asked about once at Wrap up; when last month ended over or a higher limit doesn't fit, bringing it back down comes first, and raising is offered only when it fits | `testACategoryOverMonthAfterMonthIsAskedAboutAtWrapUp` |
 | Where it goes (read-only): each category's share of take-home uses Trends' income and spending, so shares add up to its total; needs + wants = spent whatever the labels; labels never change any money number | `testWhereItGoesSharesAddUpAndMatchTrends`, `check` |
+| When limits don't fit, Plan says why: bills categories holding $50+ over their usual (each opens to show what's counted), a pay-back (which can be spread over 3 months), and savings, cards and trips; cutting limits stops at 60% of a flexible category or what's spent | `testPlanNamesWhyLimitsDontFit` |
 | A finished month keeps its savings, card paydown, goals and trips as planned then | `testThePastDoesntChangeWhenSettingsDo`, `testLastMonthKeepsTheSavingsCardsAndGoalsItHad` |
 
 ## Bills

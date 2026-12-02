@@ -149,6 +149,24 @@ extension BudgetStore {
         return max(0, -(perAccountAverage(charges, before: month) ?? 0))
     }
 
+    /// Bills categories holding at least $50 more than usual this month:
+    /// the likely reason limits don't fit (a new bill, two payments, or a
+    /// bill counted twice), each worth a look.
+    func billsAboveUsual(in month: Date) -> [BillLine] {
+        billLines(month)
+            .filter { $0.usual > 0 && $0.expected - $0.usual >= 5_000 }
+            .sorted { $0.expected - $0.usual > $1.expected - $1.usual }
+    }
+
+    /// Spreads a pay-back that starts this month over `months` instead.
+    /// One already under way keeps the shares it has paid.
+    func spreadPayback(_ id: String, over months: Int) {
+        guard var list = data.paybacks, let i = list.firstIndex(where: { $0.id == id }),
+              isInMonth(list[i].start, currentMonth) else { return }
+        list[i].months = max(1, min(6, months))
+        data.paybacks = list
+    }
+
     /// "All paid for the month": a bills category stops holding money for
     /// bills that haven't come, for this month only.
     func markBillCategoryDone(_ categoryId: String) {

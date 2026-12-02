@@ -356,7 +356,7 @@ private struct LastPaymentSheet: View {
 /// What one bills category counts this month, before you say it's all paid:
 /// the bills Upside knows (paid, due, marked paid), other charges, and the
 /// part of the usual that's held for anything else.
-private struct BillCategorySheet: View {
+struct BillCategorySheet: View {
     @Environment(BudgetStore.self) private var store
     @Environment(\.dismiss) private var dismiss
     let categoryId: String

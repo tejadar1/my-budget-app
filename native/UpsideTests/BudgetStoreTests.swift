@@ -2036,6 +2036,30 @@ final class BudgetStoreTests: XCTestCase {
         XCTAssertEqual(store.monthPlan(store.currentMonth), plan)
     }
 
+    /// When limits don't fit, Plan names a bills category holding more than
+    /// usual (here, rent that went up), and a pay-back can be spread out.
+    func testPlanNamesWhyLimitsDontFit() {
+        let store = makeStore()  // October
+        for (m, amount) in [(7, 200_000), (8, 200_000), (9, 260_000)] {
+            store.data.transactions.append(Transaction(id: "rent\(m)", accountId: "r", date: date(2026, m, 1),
+                                                       amount: -amount, payee: "Parkview Apts", categoryId: "housing"))
+        }
+        let october = store.currentMonth
+        guard let rent = store.billsAboveUsual(in: october).first else { return XCTFail("rent is above its usual") }
+        XCTAssertEqual(rent.category.id, "housing")
+        XCTAssertEqual(rent.expected, 260_000, "the latest rent")
+        XCTAssertEqual(rent.usual, 220_000)
+        // Its money is the same as the plan's bills (the list explains, it doesn't change anything).
+        XCTAssertEqual(store.monthPlan(october).bills, store.billLines(october).reduce(0) { $0 + $1.expected })
+
+        // A pay-back starting this month can be spread; to spend goes up by the difference.
+        store.payBackOverspending(90_000, for: store.month(-1, from: october))
+        let before = store.monthPlan(october).toSpend
+        store.spreadPayback(BudgetStore.monthKey(store.month(-1, from: october)), over: 3)
+        XCTAssertEqual(store.monthPlan(october).toSpend, before + 60_000, "a third this month instead of all")
+        XCTAssertEqual(store.monthPlan(store.month(1, from: october)).paidBack, 30_000)
+    }
+
     func testMonthEndCheckInCatchesUpWhatWasntMoved() {
         let store = makeStore()
         store.data.priorities = Priorities(savings: 50_000)  // $500 a month
