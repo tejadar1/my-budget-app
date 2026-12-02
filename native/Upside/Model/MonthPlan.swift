@@ -272,13 +272,16 @@ extension BudgetStore {
     /// category starts at its usual (rounded up to $10), then flexible ones
     /// (shopping first, then dining, entertainment…) are trimmed, never more
     /// than 25%, until the total fits. Doesn't change anything.
-    func recommendedLimits(toSpend: Cents, cap: Double = maxMonthlyCut) -> [String: Cents] {
+    /// `from`: start from these limits (yours, in Plan) instead of what you
+    /// usually spend; a category without one starts from its usual.
+    func recommendedLimits(toSpend: Cents, from current: [String: Cents]? = nil,
+                           cap: Double = maxMonthlyCut) -> [String: Cents] {
         // Money already spent this month can't be un-spent: a category's
         // limit starts at least there, and only the part above it is trimmed.
         var base: [String: Cents] = [:], floors: [String: Cents] = [:]
         for c in everydayCategories {
             let floor = spentFloor(c, in: currentMonth)
-            let start = max(limitFromAverage(c) ?? 0, floor)
+            let start = max(current?[c.id] ?? limitFromAverage(c) ?? 0, floor)
             if start > 0 { base[c.id] = start; floors[c.id] = floor }
         }
         let over = base.values.reduce(0, +) - toSpend

@@ -118,7 +118,7 @@ struct PlanView: View {
         return Numbers(base: base, usualIncome: usualIncome, income: income, extraSavings: extraSavings,
                        extraCards: leftoverCards, carried: base.carriedIn - base.paidBack + base.rolledIn + base.fundedByGoals,
                        tripCost: tripCost, toSpend: toSpend,
-                       recommended: store.recommendedLimits(toSpend: toSpend), total: total, owed: store.cardsCarried,
+                       recommended: store.recommendedLimits(toSpend: toSpend, from: setLimits(limits)), total: total, owed: store.cardsCarried,
                        committed: committed, cuts: cuts)
     }
 
@@ -269,7 +269,6 @@ struct PlanView: View {
         let gap = n.committed - n.toSpend
         let bills = store.billsAboveUsual(in: month)
         let fitted = store.committedSpending(limits: n.recommended, in: month) - n.toSpend
-        let payback = store.paybacks(in: month).first
         return Section {
             Text("Limits are \(Money.short(gap)) more than the \(Money.short(n.toSpend)) left to spend after bills, savings and the rest.")
                 .font(.subheadline)
@@ -288,44 +287,22 @@ struct PlanView: View {
                 }
                 .buttonStyle(.plain)
             }
-            if let payback {
-                let p = payback.payback
-                AmountRow {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text("Paying back \(store.month(-1, from: p.start).formatted(.dateTime.month(.wide)))")
-                        Text(p.months > 1 ? "\(payback.index + 1) of \(p.months)" : "All of it this month")
-                            .font(.footnote).foregroundStyle(.secondary)
-                    }
-                } amount: {
-                    Text("−\(Money.short(p.share(payback.index)))").monospacedDigit()
-                }
-                if p.months < 3, store.isInMonth(p.start, store.currentMonth) {
-                    Button("Spread it over 3 months instead") {
-                        withAnimation { store.spreadPayback(p.id, over: 3) }
-                    }
-                }
-            }
-            if savings > 0 || trips > 0 || paydown > 0 {
-                Text("Savings \(Money.short(savings * 100)), card paydown \(Money.short(paydown * 100)) and trips \(Money.short(n.tripCost)) come first. Lowering one above, for this month, makes room.")
-                    .font(.footnote).foregroundStyle(.secondary)
-            }
             Button {
                 remember(atTop: false)
                 withAnimation { limits = dollars(n.recommended) }
                 fixNote = fitted > 50
-                    ? "Limits cut as far as Upside will go on its own. \(Money.short(fitted)) is still more than you have: it has to come from bills, savings, trips or income."
-                    : "Limits cut to fit what you have. Change any of them, then tap Save."
+                    ? "Your limits are cut as far as Upside will go. \(Money.short(fitted)) is still more than you have: it has to come from bills, savings or trips."
+                    : "Your limits are cut to fit. Change any of them, then tap Save."
             } label: {
-                Text(fitted > 50 ? "Cut limits as far as they’ll go" : "Fit limits to what I have")
-                    .frame(maxWidth: .infinity, minHeight: 34)
+                Text("Fit my limits").font(.headline).frame(maxWidth: .infinity, minHeight: 44)
             }
-            .buttonStyle(.bordered).tint(Theme.accent)
+            .buttonStyle(.borderedProminent).buttonBorderShape(.capsule).tint(Theme.accent)
         } header: {
             Text("Why it doesn’t fit")
         } footer: {
             Text(fitted > 50
-                 ? "Even cut as far as they’ll go, limits are \(Money.short(fitted)) over. Upside won’t cut a flexible category by more than 60%, or below what’s already spent."
-                 : "Fitting cuts the most flexible categories (dining, shopping) the most.")
+                 ? "Fitting your limits gets within \(Money.short(fitted)); the rest has to come from bills, savings or trips."
+                 : "Fitting trims your own limits, the most flexible ones (dining, shopping) the most.")
         }
     }
 
@@ -353,21 +330,8 @@ struct PlanView: View {
             let overs = overCount()
             VStack(spacing: 8) {
                 if !adjusting {
-                    Button {
-                        remember(atTop: false)
-                        withAnimation { limits = dollars(n.recommended) }
-                        fixNote = "Limits set from what you usually spend, fit to what you have. Change any of them, then tap Save."
-                    } label: {
-                        Text("Start from what you usually spend")
-                            .font(.headline)
-                            .frame(maxWidth: .infinity, minHeight: 44)
-                    }
-                    .buttonStyle(.borderedProminent)
-                    .buttonBorderShape(.capsule)
-                    .controlSize(.large)
-                    .tint(Theme.accent)
-                    Text("Fills every limit from what you usually spend, fit to what you have.")
-                        .font(.footnote).foregroundStyle(.secondary).multilineTextAlignment(.center)
+                    // Planning: the one action is in "Why it doesn't fit", and only when they don't.
+                    EmptyView()
                 } else if n.short || store.overrunCost(in: month).needed > 0 {
                     // One problem, one sentence, one button.
                     let edited = limits != loadedLimits
@@ -419,7 +383,7 @@ struct PlanView: View {
                              usual: store.averageSpent(c.id, before: month) ?? 0,
                              spentSoFar: store.spent(c.id, in: month),
                              // Suggestions only while planning, where a button applies them.
-                             recommended: adjusting ? nil : n.recommended[c.id],
+                             recommended: nil,
                              monthName: monthName,
                              underway: adjusting,
                              covered: (limits[c.id] == loadedLimits[c.id] && store.plannedLimit(c, in: month) != c.limit)
@@ -427,8 +391,7 @@ struct PlanView: View {
                              planned: plannedLabel(c.id, snapshot),
                              stepNote: stepNote(c),
                              // Advice for setting limits, so only while planning the month.
-                             bigCut: !adjusting && stepGoal(c) == nil && store.isBigCut(limits[c.id] ?? 0, for: c)
-                                 ? "Usual \(Money.short(store.averageSpent(c.id, before: month) ?? 0)): a big cut" : nil,
+                             bigCut: nil,
                              onStep: { startStep(c) },
                              onStopStep: { stepGoals[c.id] = nil; stopSteps.insert(c.id) },
                              dollars: Binding(get: { limits[c.id] ?? 0 }, set: { limits[c.id] = max(0, $0) }))
@@ -492,7 +455,6 @@ struct PlanView: View {
     /// The one thing that doesn't fit, if any, with one way to fix it.
     /// Savings is never the fix: only its own slider changes it.
     @ViewBuilder private func statusSection(_ n: Numbers) -> some View {
-        let gap = store.realityGap(toSpend: n.toSpend)
         if n.toSpend < 0 {
             let over = (-n.toSpend + 99) / 100
             Section {
@@ -510,20 +472,6 @@ struct PlanView: View {
             } footer: {
                 Text(trips > 10 || paydown > 0 ? "Trips first, then cards. Never savings."
                                                : "Lower savings, or plan on more income.")
-            }
-        } else if gap >= 5_000 {
-            Section {
-                Text("You usually spend \(Money.short(gap)) more on everyday things than you have to spend.")
-                    .font(.subheadline)
-            } header: {
-                Label("Plan vs. what you usually spend", systemImage: "scalemass.fill")
-                    .foregroundStyle(Theme.warning).textCase(nil).font(.subheadline.weight(.semibold))
-            } footer: {
-                HStack(alignment: .firstTextBaseline) {
-                    Text("Put less toward trips, or step down big cuts.")
-                    Spacer(minLength: 8)
-                    LearnMore(topic: .planning)
-                }
             }
         }
     }

@@ -3,7 +3,8 @@
 Newest first. The top section goes into TestFlight's "What to Test" for each build.
 
 ## Next
-- Plan says why limits don't fit, instead of only how much: a bills category holding more than usual this month ("Rent / Mortgage: $8,167, usually $6,125", tap to see what's counted and fix it), a pay-back you can spread over 3 months, and what savings, cards and trips take. One button cuts limits as far as they'll go and says what's still left over.
+- Plan is simpler. Your limits are yours: no more "usual → suggested" arrows, "a big cut" warnings or "Start from what you usually spend".
+- When limits come to more than you have, Plan says why in one place: a bills category holding more than usual this month ("Rent / Mortgage: $8,167, usually $6,125", tap to see what's counted and fix it). One button, Fit my limits, trims your own limits to fit, dining and shopping first, and says if anything's still left over.
 
 ## 0.42: Where it goes
 - Trends › Where it goes: last month as shares of take-home pay. Needs · wants · saved against the 50/30/20 guide; food eaten out vs groceries with the typical share (about 38%, New York area and US); and each everyday category against its usual share. Each category's page shows its share too, and whether it counts as a need or a want (tap to change).

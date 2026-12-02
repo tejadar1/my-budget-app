@@ -56,10 +56,9 @@ enum HelpTopic: String, CaseIterable, Identifiable {
         case .planning:
             return [
                 "Plan the month at its start: from the month's wrap-up, on the 1st–5th, or before anything's spent. Savings first, then cards, then trips and goals, then limits.",
-                "Start from what you usually spend fills every limit from your usual (the average of your last three months), fit to what's left.",
+                "Your limits are yours. If they come to more than you have, Plan says why (a bill above its usual, a pay-back) and Fit my limits trims your own limits to fit, the most flexible ones the most.",
                 "After that, changes are adjustments. Your recap compares the month with the plan you started with, so you can see where it went off plan.",
                 "Just this month changes only this month. From now on changes your plan going forward.",
-                "A limit far below what you usually spend can step down instead: it starts 10% under your usual and drops 10% each month you stay within it.",
                 "Under $10 left reads Used up. A few dollars isn't really anything left.",
             ]
         case .overspending:

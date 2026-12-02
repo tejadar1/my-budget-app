@@ -2060,6 +2060,24 @@ final class BudgetStoreTests: XCTestCase {
         XCTAssertEqual(store.monthPlan(store.month(1, from: october)).paidBack, 30_000)
     }
 
+    /// Fit my limits starts from your limits, not what you usually spend:
+    /// limits that fit are left alone, and ones that don't are trimmed (the
+    /// most flexible most) without going back up toward the usual.
+    func testFittingStartsFromYourLimitsNotYourUsual() {
+        let store = makeStore()  // October; groceries usually $600
+        let mine: [String: Cents] = ["groceries": 40_000, "dining": 30_000, "shopping": 20_000]
+        // Enough to spend: your limits stay exactly as they are (not raised to the usual).
+        let roomy = store.recommendedLimits(toSpend: 500_000, from: mine)
+        XCTAssertEqual(roomy["groceries"], 40_000, "not pulled back up to the $600 usual")
+        XCTAssertEqual(roomy["dining"], 30_000)
+        // Too little: trimmed below your own limits, dining more than groceries.
+        let tight = store.recommendedLimits(toSpend: 70_000, from: mine)
+        XCTAssertLessThan(tight["dining"]!, 30_000)
+        XCTAssertLessThanOrEqual(tight["groceries"]!, 40_000)
+        XCTAssertGreaterThan(30_000 - tight["dining"]!, 40_000 - tight["groceries"]!, "flexible first")
+        XCTAssertLessThanOrEqual(tight.values.reduce(0, +), mine.values.reduce(0, +))
+    }
+
     func testMonthEndCheckInCatchesUpWhatWasntMoved() {
         let store = makeStore()
         store.data.priorities = Priorities(savings: 50_000)  // $500 a month
