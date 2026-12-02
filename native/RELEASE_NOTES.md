@@ -2,7 +2,7 @@
 
 Newest first. The top section goes into TestFlight's "What to Test" for each build.
 
-## Next
+## 0.43: A simpler Plan
 - Plan is simpler. Your limits are yours: no more "usual → suggested" arrows, "a big cut" warnings or "Start from what you usually spend".
 - When limits come to more than you have, Plan says why in one place: a bills category holding more than usual this month ("Rent / Mortgage: $8,167, usually $6,125", tap to see what's counted and fix it). One button, Fit my limits, trims your own limits to fit, dining and shopping first, and says if anything's still left over.
 
