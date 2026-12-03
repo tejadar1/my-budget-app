@@ -40,7 +40,8 @@ extension BudgetStore {
         for (key, list) in Dictionary(grouping: charges, by: { Self.payeeKey($0.payee) }) {
             guard !key.isEmpty, !known.contains(key), !dismissed.contains(key), !stopped.contains(key) else { continue }
             let sorted = list.sorted { $0.date < $1.date }
-            guard let last = sorted.last else { continue }
+            // Groceries, dining and the like are never asked about, however regular.
+            guard let last = sorted.last, !Self.neverBills.contains(last.categoryId ?? "") else { continue }
             let amounts = sorted.map { -$0.amount }
             let median = amounts.sorted()[amounts.count / 2]
             if let months = periodicInterval(sorted), median >= 2_000,
@@ -63,8 +64,7 @@ extension BudgetStore {
             guard months.count >= 2, recent.count <= months.count + 1, median >= 1_500,
                   (days.max() ?? 0) - (days.min() ?? 0) <= 10,
                   today.timeIntervalSince(last.date) <= 45 * 86_400,
-                  category(last.categoryId)?.group != "Bills",
-                  !Self.neverBills.contains(last.categoryId ?? "") else { continue }
+                  category(last.categoryId)?.group != "Bills" else { continue }
             let id = "monthly:\(key)"
             if !answered.contains(id) {
                 questions.append(BillQuestion(id: id, key: key, name: last.payee, kind: .monthly,

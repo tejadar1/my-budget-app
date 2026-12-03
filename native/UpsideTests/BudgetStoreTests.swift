@@ -2308,6 +2308,12 @@ final class BudgetStoreTests: XCTestCase {
                                                        amount: -9_000 - m * 1_000, payee: "CORNER MARKET", categoryId: "groceries"))
         }
         XCTAssertNil(store.billQuestions().first { $0.name == "CORNER MARKET" })
+        // Nor two similar trips that happen to be three months apart.
+        for (m, d) in [(4, 12), (7, 12)] {
+            store.data.transactions.append(Transaction(id: "bulk\(m)", accountId: "r", date: date(2026, m, d),
+                                                       amount: -24_000, payee: "WAREHOUSE CLUB", categoryId: "groceries"))
+        }
+        XCTAssertNil(store.billQuestions().first { $0.name == "WAREHOUSE CLUB" }, "not 'every 3 months'")
     }
 
     /// Every 3 months at about the same amount: offered money set aside, as a
