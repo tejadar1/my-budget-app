@@ -258,4 +258,57 @@ final class UpsideUITests: XCTestCase {
         menu.tap()
         XCTAssertTrue(app.buttons["Utilities"].waitForExistence(timeout: 5), "pick a Bills category")
     }
+
+    // MARK: - Every screen opens
+
+    /// Every screen Upside can show opens on the sample budget, draws, and
+    /// leaves the app running: a smoke test so a screen no other test visits
+    /// can't quietly break.
+    func testEveryScreenOpens() {
+        let screens: [[String]] = [
+            ["-tab", "budget"], ["-tab", "accounts"], ["-tab", "transactions"], ["-tab", "settings"],
+            ["-tab", "budget", "-open", "category:groceries"], ["-tab", "budget", "-open", "review"],
+            ["-tab", "budget", "-open", "trip:miami"], ["-tab", "budget", "-open", "bills"],
+            ["-tab", "budget", "-open", "monthstart"], ["-tab", "budget", "-open", "income"],
+            ["-tab", "budget", "-open", "trips"], ["-tab", "budget", "-open", "cards"],
+            ["-tab", "budget", "-open", "trends"], ["-tab", "budget", "-open", "help:overspending"],
+            ["-tab", "budget", "-open", "year"], ["-tab", "budget", "-open", "business"],
+            ["-tab", "budget", "-open", "search:amazon"], ["-tab", "budget", "-open", "limits"],
+            ["-tab", "budget", "-open", "priorities"], ["-tab", "budget", "-open", "overrun", "-tight"],
+            ["-tab", "budget", "-open", "savings"], ["-tab", "budget", "-open", "checkin"],
+            ["-tab", "budget", "-open", "bank"], ["-tab", "budget", "-open", "extra"],
+            ["-tab", "budget", "-open", "recap"], ["-tab", "budget", "-open", "purchase:dining"],
+            ["-tab", "accounts", "-open", "account:ron-card"], ["-tab", "accounts", "-open", "reorder"],
+            ["-tab", "budget", "-largestText"], ["-tab", "budget", "-open", "priorities", "-largestText"],
+        ]
+        for args in screens {
+            app.launchArguments = ["-demo"] + args
+            app.launch()
+            XCTAssertTrue(app.wait(for: .runningForeground, timeout: 10), "\(args) opens")
+            let drew = app.staticTexts.firstMatch.waitForExistence(timeout: 10)
+            XCTAssertTrue(drew, "\(args) draws")
+            sleep(1)
+            XCTAssertEqual(app.state, .runningForeground, "\(args) still running")
+            app.terminate()
+        }
+    }
+
+    /// Screens reached only by tapping: People you pay (Settings) and adding
+    /// a goal (Budget).
+    func testScreensReachedByTappingOpen() {
+        app.launchArguments = ["-demo", "-tab", "settings"]
+        app.launch()
+        let people = any("People you pay")
+        XCTAssertTrue(scrollTo(people))
+        people.tap()
+        XCTAssertTrue(app.navigationBars["People you pay"].waitForExistence(timeout: 5))
+        app.terminate()
+
+        launch()
+        let add = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Add a goal'")).firstMatch
+        XCTAssertTrue(scrollTo(add), "Add a goal or trip on Budget")
+        add.tap()
+        XCTAssertEqual(app.state, .runningForeground)
+        XCTAssertTrue(app.staticTexts.firstMatch.waitForExistence(timeout: 5), "the goal editor draws")
+    }
 }
