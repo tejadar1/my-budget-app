@@ -77,8 +77,12 @@ jobs:
           set -o pipefail
           xcodebuild test -project Upside.xcodeproj -scheme Upside \
             -destination "id=${{ steps.sim.outputs.udid }}" \
-            -derivedDataPath build CODE_SIGNING_ALLOWED=NO 2>&1 \
+            -derivedDataPath build CODE_SIGNING_ALLOWED=NO \
+            -enableCodeCoverage YES -resultBundlePath "$RUNNER_TEMP/Tests.xcresult" 2>&1 \
             | tee "$RUNNER_TEMP/test.log" | grep -E "error:|warning: unre|Test Case.*(passed|failed)|\*\* TEST|^AUDIT" || true
+          # How much of the app the tests run, file by file (published with the screenshots).
+          xcrun xccov view --report "$RUNNER_TEMP/Tests.xcresult" > "$RUNNER_TEMP/coverage.txt" 2>/dev/null || true
+          grep -E "^ *Upside.app" "$RUNNER_TEMP/coverage.txt" | head -1 || true
           if ! grep -q "\*\* TEST SUCCEEDED \*\*" "$RUNNER_TEMP/test.log"; then
             grep -E "error:|failed" "$RUNNER_TEMP/test.log" | sort -u | head -20 \
               | while IFS= read -r line; do echo "::error title=Swift::${line:0:900}"; done
@@ -171,6 +175,7 @@ jobs:
           OUT="$RUNNER_TEMP/previews"
           mkdir -p "$OUT"   # publish the test log even when tests failed before screenshots
           cp "$RUNNER_TEMP/test.log" "$OUT/test.log" 2>/dev/null || true
+          cp "$RUNNER_TEMP/coverage.txt" "$OUT/coverage.txt" 2>/dev/null || true
           cd "$OUT"
           git init -q -b previews-native
           git config user.name "github-actions[bot]"

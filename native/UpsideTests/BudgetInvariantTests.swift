@@ -65,7 +65,13 @@ final class BudgetInvariantTests: XCTestCase {
             add("r", m, 15, ronPay, "CON EDISON PAYROLL", "income")
             add("j", m, 5, jadiraPay, "DISNEY PAYROLL", "income")
             add("j", m, 19, jadiraPay, "DISNEY PAYROLL", "income")
-            add("r", m, 1, -rent, "LANDLORD LLC", "housing")
+            // Half the households' banks reword the rent one month (the same
+            // bill); some landlords charge a fee now and then (not the rent).
+            add("r", m, 1, -rent, m == 8 && seed % 2 == 0 ? "LANDLORD LLC ONLINE PMT" : "LANDLORD LLC", "housing")
+            if r(0...3) == 0 { add("r", m, 20, -r(5...9) * 1_000, "LANDLORD LLC LATE FEE", "housing") }
+            // A monthly policy, and once a yearly premium, from the same insurer.
+            add("j", m, 10, -12_000, "PINECREST INSURANCE AUTO", "insurance")
+            if m == 7 { add("j", m, 22, -r(60...120) * 1_000, "PINECREST INS HOME", "insurance") }
             add("r", m, 12, -r(80...200) * 100, "CON ED UTILITY", "utilities")
             add("j", m, 9, -r(150...250) * 100, "VERIZON WIRELESS", "phone")
             add("k", m, 8, -1_799, "NETFLIX.COM", "subscriptions")
@@ -109,6 +115,21 @@ final class BudgetInvariantTests: XCTestCase {
         let month = s.currentMonth
         let plan = s.monthPlan(month)
         let cost = s.overrunCost(in: month)
+        // A payment belongs to at most one bill (a reworded bill isn't
+        // claimed twice, nor another bill's payment taken), and the bills
+        // Upside knows never claim more than their category usually spends.
+        let bills = s.recurringCharges()
+        let billCats = Set(s.billCategoryIds)
+        for t in s.spendingTransactions where billCats.contains(t.categoryId ?? "") {
+            let claims = bills.filter { s.isPayment(t, of: $0, among: bills) }.map(\.name)
+            XCTAssertLessThanOrEqual(claims.count, 1, "\(label): \(t.payee) claimed by \(claims)", file: file, line: line)
+        }
+        for billLine in s.billLines(month) {
+            let id = billLine.category.id
+            let knownUsual = bills.filter { $0.categoryId == id }.reduce(0) { $0 + s.billUsual($1, before: month, among: bills) }
+            XCTAssertLessThanOrEqual(knownUsual, (s.averageSpentIncludingStopped(id, before: month) ?? 0) + 100,
+                                     "\(label): \(id) bills don't claim more than it spends", file: file, line: line)
+        }
         // Where it goes: category shares add up to Trends' total, and needs +
         // wants are the same money, however categories are labelled.
         let amounts = s.categoryAmounts(in: month)

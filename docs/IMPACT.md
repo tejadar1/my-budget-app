@@ -43,5 +43,10 @@ reads the new value. (Regenerate: `scripts/impact-map.sh`.)
 
 - `BudgetInvariantTests`: 200 random households, 80 random actions each;
   every screen's numbers must agree, the past mustn't move, undo is exact.
+  Households include reworded bills, same-company fees and premiums, and
+  every newer feature (pay-backs, stopped bills, labels, Fit my limits,
+  Wrap up); a payment belongs to at most one bill.
+- Code coverage: CI publishes `coverage.txt` (previews-native) with how much
+  of each file the tests run. A new rule ships with a test that runs it.
 - The unit test for each rule in `docs/LOGIC.md`.
 - 14 end-to-end flows and Apple's accessibility audit.

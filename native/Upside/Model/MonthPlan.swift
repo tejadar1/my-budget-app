@@ -149,18 +149,25 @@ extension BudgetStore {
     /// the next), unless another bill in the category is from that company
     /// or the bill is one price of a store that bills several things.
     func billUsual(_ bill: Recurring, before month: Date, among known: [Recurring]? = nil) -> Cents {
-        let others = (known ?? recurringCharges()).filter { $0.id != bill.id && $0.categoryId == bill.categoryId }
-        let company = bill.id.contains("|") ? nil : Self.companyWord(bill.name)
-        let shared = company.map { c in others.contains { Self.companyWord($0.name) == c } } ?? true
-        let charges = spendingTransactions.filter { t in
-            guard t.categoryId == bill.categoryId else { return false }
-            if Self.charge(t, isFor: bill.id) { return true }
-            guard let company, !shared, !others.contains(where: { Self.charge(t, isFor: $0.id) }) else { return false }
-            // The same bill reworded is about the same amount; a different
-            // charge from that company (a yearly premium, a fee) isn't it.
-            return Self.companyWord(t.payee) == company && Self.aboutTheSame(-t.amount, bill.amount)
-        }
+        let all = known ?? recurringCharges()
+        let charges = spendingTransactions.filter { isPayment($0, of: bill, among: all) }
         return max(0, -(perAccountAverage(charges, before: month) ?? 0))
+    }
+
+    /// Whether `t` is a payment of `bill`: under its own name, or reworded by
+    /// the same company at about the same amount, when no other bill in
+    /// its category (`among`) is from that company and it isn't one price
+    /// of a store that bills several things.
+    func isPayment(_ t: Transaction, of bill: Recurring, among known: [Recurring]) -> Bool {
+        guard t.categoryId == bill.categoryId else { return false }
+        if Self.charge(t, isFor: bill.id) { return true }
+        guard !bill.id.contains("|"), let company = Self.companyWord(bill.name) else { return false }
+        let others = known.filter { $0.id != bill.id && $0.categoryId == bill.categoryId }
+        guard !others.contains(where: { Self.companyWord($0.name) == company }),
+              !others.contains(where: { Self.charge(t, isFor: $0.id) }) else { return false }
+        // The same bill reworded is about the same amount; a different
+        // charge from that company (a yearly premium, a fee) isn't it.
+        return Self.companyWord(t.payee) == company && Self.aboutTheSame(-t.amount, bill.amount)
     }
 
     /// Within 30% of each other: the same bill, reworded or slightly different.
