@@ -399,11 +399,18 @@ final class BudgetInvariantTests: XCTestCase {
             let month = s.currentMonth
             let c = everyday[Int(seed) % everyday.count]
             let plan = s.monthPlan(month), spent = s.spent(c, in: month)
+            // A refund nets inside its category: with only a refund so far
+            // this month (net below $0, shown as $0 spent), the purchase
+            // first uses up the refund. Otherwise it adds exactly its amount.
+            let net = -s.spendingTransactions.filter {
+                $0.categoryId == c && s.isInMonth($0.date, month) && !s.isTripSpending($0)
+            }.reduce(0) { $0 + $1.amount }
+            let added = max(0, net + 4_321) - max(0, net)
             s.data.transactions.append(Transaction(id: "new", accountId: "k", date: s.now(), amount: -4_321,
                                                    payee: "NEW STORE", categoryId: c))
-            XCTAssertEqual(s.spent(c, in: month), spent + 4_321, "household \(seed)")
-            XCTAssertEqual(s.monthPlan(month).everydaySpent, plan.everydaySpent + 4_321, "household \(seed)")
-            XCTAssertEqual(s.monthPlan(month).leftToSpend, plan.leftToSpend - 4_321, "household \(seed)")
+            XCTAssertEqual(s.spent(c, in: month), spent + added, "household \(seed)")
+            XCTAssertEqual(s.monthPlan(month).everydaySpent, plan.everydaySpent + added, "household \(seed)")
+            XCTAssertEqual(s.monthPlan(month).leftToSpend, plan.leftToSpend - added, "household \(seed)")
             check(s, "household \(seed) after a purchase")
         }
     }
