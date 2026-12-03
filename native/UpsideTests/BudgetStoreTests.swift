@@ -2097,6 +2097,47 @@ final class BudgetStoreTests: XCTestCase {
         XCTAssertEqual(store.billLines(october).first { $0.category.id == "subscriptions" }?.usual, 1_995, "Bills agrees")
     }
 
+    /// A mortgage whose bank wording changed ("SUMMIT HOME LOANS", then
+    /// "SUMMIT HOME LOANS FUTURE AMOUNT TRAN") is one bill: the old wording
+    /// counts in its usual, so nothing extra is held as if a second bill
+    /// were coming.
+    func testABillWhoseWordingChangedIsntHeldTwice() {
+        let store = makeStore()  // October
+        let wording = ["SUMMIT HOME LOANS", "SUMMIT HOME LOANS FUTURE AMOUNT TRAN", "SUMMIT HOME LOANS FUTURE AMOUNT TRAN"]
+        for (i, m) in [7, 8, 9].enumerated() {
+            store.data.transactions.append(Transaction(id: "mort\(m)", accountId: "r", date: date(2026, m, 5),
+                                                       amount: -250_000, payee: wording[i], categoryId: "housing"))
+        }
+        let october = store.currentMonth
+        guard let bill = store.recurringCharges().first(where: { $0.categoryId == "housing" }) else {
+            return XCTFail("the mortgage is found")
+        }
+        XCTAssertEqual(store.billUsual(bill, before: october), 250_000, "every month counts, whatever the wording")
+        let line = store.billLines(october).first { $0.category.id == "housing" }
+        XCTAssertEqual(line?.expected, 250_000, "one mortgage held, not a third more")
+        XCTAssertTrue(store.billsAboveUsual(in: october).isEmpty, "nothing to explain in Plan")
+        XCTAssertEqual(store.billBreakdown("housing").items.first?.usual, 250_000, "the bill's page agrees")
+    }
+
+    /// But a different charge from the same company (a yearly premium next to
+    /// a monthly policy) isn't folded into the bill: it's still held for.
+    func testADifferentChargeFromTheSameCompanyIsStillHeld() {
+        let store = makeStore()  // October
+        for m in [7, 8, 9] {
+            store.data.transactions.append(Transaction(id: "auto\(m)", accountId: "r", date: date(2026, m, 10),
+                                                       amount: -15_000, payee: "PINECREST INSURANCE AUTO", categoryId: "insurance"))
+        }
+        store.data.transactions.append(Transaction(id: "home", accountId: "r", date: date(2026, 8, 20),
+                                                   amount: -90_000, payee: "PINECREST INS HOMEOWNERS", categoryId: "insurance"))
+        let october = store.currentMonth
+        guard let bill = store.recurringCharges().first(where: { $0.categoryId == "insurance" }) else {
+            return XCTFail("the monthly policy is found")
+        }
+        XCTAssertEqual(store.billUsual(bill, before: october), 15_000, "the premium isn't the policy")
+        let line = store.billLines(october).first { $0.category.id == "insurance" }
+        XCTAssertEqual(line?.expected, 15_000 + 30_000, "the policy, plus the premium's usual share")
+    }
+
     func testMonthEndCheckInCatchesUpWhatWasntMoved() {
         let store = makeStore()
         store.data.priorities = Priorities(savings: 50_000)  // $500 a month

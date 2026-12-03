@@ -82,7 +82,7 @@ extension BudgetStore {
                 // others aside, only that price is the stopped bill's.
                 if known == nil && stop.id.contains("|") { return Self.charge(t, isFor: stop.id) }
                 if Self.payeeKey(t.payee) == key { return true }
-                return company != nil && Self.companyWord(t.payee) == company
+                return company != nil && Self.companyWord(t.payee) == company && Self.aboutTheSame(-t.amount, stop.amount)
             }
             let share = max(0, -(perAccountAverage(txns, before: month) ?? 0))
             guard share > 0 || stop.categoryId == categoryId else { return nil }

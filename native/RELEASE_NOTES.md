@@ -2,6 +2,9 @@
 
 Newest first. The top section goes into TestFlight's "What to Test" for each build.
 
+## Next
+- A reworded bill is matched only at about its usual amount, so a different charge from the same company (a yearly premium next to a monthly policy) is still held for.
+
 ## 0.43.2: One bill, one hold
 - Fixed: a bill whose bank wording changed from one month to the next was held twice: once as the bill and again as "something else usually here", so a mortgage category could hold about a third more than the mortgage. It's one bill now, and its usual counts every month. That also shrinks Plan's "doesn't fit" gap by the same amount.
 

@@ -156,9 +156,16 @@ extension BudgetStore {
             guard t.categoryId == bill.categoryId else { return false }
             if Self.charge(t, isFor: bill.id) { return true }
             guard let company, !shared, !others.contains(where: { Self.charge(t, isFor: $0.id) }) else { return false }
-            return Self.companyWord(t.payee) == company
+            // The same bill reworded is about the same amount; a different
+            // charge from that company (a yearly premium, a fee) isn't it.
+            return Self.companyWord(t.payee) == company && Self.aboutTheSame(-t.amount, bill.amount)
         }
         return max(0, -(perAccountAverage(charges, before: month) ?? 0))
+    }
+
+    /// Within 30% of each other: the same bill, reworded or slightly different.
+    static func aboutTheSame(_ a: Cents, _ b: Cents) -> Bool {
+        abs(a - b) * 10 <= max(a, b) * 3
     }
 
     /// Bills categories holding at least $50 more than usual this month:
