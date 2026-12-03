@@ -2,6 +2,9 @@
 
 Newest first. The top section goes into TestFlight's "What to Test" for each build.
 
+## 0.43.2: One bill, one hold
+- Fixed: a bill whose bank wording changed from one month to the next was held twice: once as the bill and again as "something else usually here", so a mortgage category could hold about a third more than the mortgage. It's one bill now, and its usual counts every month. That also shrinks Plan's "doesn't fit" gap by the same amount.
+
 ## 0.43.1: Fixes
 - Fixed: stopping one of a store's subscriptions (say iCloud, when Apple also bills Apple One) could take both out of Subscriptions' usual on some screens. Only the stopped one leaves now.
 
