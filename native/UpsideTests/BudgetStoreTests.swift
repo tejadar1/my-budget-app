@@ -699,49 +699,49 @@ final class BudgetStoreTests: XCTestCase {
         let store = makeStore()  // October
         for m in [7, 8, 9] {
             store.data.transactions.append(Transaction(id: "s\(m)", accountId: "r", date: date(2026, m, 23),
-                                                       amount: -46_550, payee: "Stellantis", categoryId: "carpayment"))
+                                                       amount: -40_000, payee: "Northline Auto Finance", categoryId: "carpayment"))
             store.data.transactions.append(Transaction(id: "a\(m)", accountId: "r", date: date(2026, m, 5),
                                                        amount: -60_000, payee: "Ally Auto", categoryId: "carpayment"))
         }
         let october = store.currentMonth
         let held = { store.billLines(october).first { $0.category.id == "carpayment" }?.expected ?? 0 }
-        XCTAssertEqual(held(), 106_550, "both loans")
+        XCTAssertEqual(held(), 100_000, "both loans")
 
         // Stopped while the bill was sorted as a loan; its payments are in Car payment.
         store.data.stoppedBills = [StoppedBill(id: BudgetStore.payeeKey("Ally Auto"), name: "Ally Auto",
                                                categoryId: "loans", amount: 60_000, from: october)]
-        XCTAssertEqual(held(), 46_550, "only Stellantis is held")
+        XCTAssertEqual(held(), 40_000, "only the other loan is held")
         XCTAssertEqual(store.stoppedIn("carpayment", before: october).first?.share, 60_000, "shown on the category page")
         XCTAssertTrue(store.stoppedIn("utilities", before: october).isEmpty)
     }
 
     /// A stopped loan whose payments read differently and vary a little
-    /// ("WELLS FARGO AUTO PMT", $789–$791): all of them leave the usual.
+    /// ("HARBOR BANK AUTO PMT", $700–$702): all of them leave the usual.
     func testAStoppedLoanLeavesTheUsualUnderAnyWordingOrPrice() {
         let store = makeStore()  // October
-        let wording = ["WELLS FARGO AUTO PMT", "Wells Fargo", "WELLS FARGO DEALER SVC"]
+        let wording = ["HARBOR BANK AUTO PMT", "Harbor Bank", "HARBOR BANK DEALER SVC"]
         for (i, m) in [7, 8, 9].enumerated() {
             store.data.transactions.append(Transaction(id: "s\(m)", accountId: "r", date: date(2026, m, 23),
-                                                       amount: -46_550, payee: "Stellantis", categoryId: "carpayment"))
+                                                       amount: -40_000, payee: "Northline Auto Finance", categoryId: "carpayment"))
             store.data.transactions.append(Transaction(id: "w\(m)", accountId: "r", date: date(2026, m, 5),
-                                                       amount: -(78_900 + i * 100), payee: wording[i], categoryId: "carpayment"))
+                                                       amount: -(70_000 + i * 100), payee: wording[i], categoryId: "carpayment"))
         }
         let october = store.currentMonth
-        // Stopped the way you would: the Wells Fargo bill Upside found.
+        // Stopped the way you would: the loan Upside found.
         // (Whether the three wordings read as one bill or not, stopping it
         // has to leave every one of them out.)
-        if let wf = store.recurringCharges().first(where: { BudgetStore.companyWord($0.name) == "wells" }) {
+        if let wf = store.recurringCharges().first(where: { BudgetStore.companyWord($0.name) == "harbor" }) {
             store.stopBill(wf, lastPayment: nil)
         } else {
-            store.data.stoppedBills = [StoppedBill(id: BudgetStore.payeeKey("Wells Fargo"), name: "Wells Fargo",
-                                                   categoryId: "carpayment", amount: 78_900, from: october)]
+            store.data.stoppedBills = [StoppedBill(id: BudgetStore.payeeKey("Harbor Bank"), name: "Harbor Bank",
+                                                   categoryId: "carpayment", amount: 70_000, from: october)]
         }
         let line = store.billLines(october).first { $0.category.id == "carpayment" }
-        XCTAssertEqual(line?.usual, 46_550, "every Wells Fargo payment is out of the usual")
-        XCTAssertEqual(line?.expected, 46_550, "only Stellantis is held")
+        XCTAssertEqual(line?.usual, 40_000, "every payment of the stopped loan is out of the usual")
+        XCTAssertEqual(line?.expected, 40_000, "only the other loan is held")
         // Every screen's usual agrees: Plan, limits, essentials and the category page.
-        XCTAssertEqual(store.averageSpent("carpayment", before: october), 46_550)
-        XCTAssertEqual(store.billBreakdown("carpayment").usual, 46_550)
+        XCTAssertEqual(store.averageSpent("carpayment", before: october), 40_000)
+        XCTAssertEqual(store.billBreakdown("carpayment").usual, 40_000)
         XCTAssertEqual(store.monthPlan(october).bills, store.billLines(october).reduce(0) { $0 + $1.expected })
         // The months before it stopped keep it.
         XCTAssertEqual(store.averageSpent("carpayment", before: store.month(-1, from: october)),

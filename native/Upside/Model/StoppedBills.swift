@@ -60,7 +60,7 @@ extension BudgetStore {
     /// payment still leaves Car payment's usual).
     /// A payment counts as the stopped bill's when it's in this category and
     /// from the same payee at any price, or the same company under another
-    /// wording ("WELLS FARGO AUTO" for "Wells Fargo"), unless a bill still
+    /// wording ("ACME BANK AUTO" for "Acme Bank"), unless a bill still
     /// running in the category is from that company too.
     func stoppedIn(_ categoryId: String, before month: Date,
                    keeping known: [Recurring]? = nil) -> [(stop: StoppedBill, share: Cents)] {

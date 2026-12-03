@@ -7,13 +7,13 @@ Newest first. The top section goes into TestFlight's "What to Test" for each bui
 
 ## 0.43: A simpler Plan
 - Plan is simpler. Your limits are yours: no more "usual → suggested" arrows, "a big cut" warnings or "Start from what you usually spend".
-- When limits come to more than you have, Plan says why in one place: a bills category holding more than usual this month ("Rent / Mortgage: $8,167, usually $6,125", tap to see what's counted and fix it). One button, Fit my limits, trims your own limits to fit, dining and shopping first, and says if anything's still left over.
+- When limits come to more than you have, Plan says why in one place: a bills category holding more than usual this month (for example "Rent / Mortgage: $X this month, usually $Y", tap to see what's counted and fix it). One button, Fit my limits, trims your own limits to fit, dining and shopping first, and says if anything's still left over.
 
 ## 0.42: Where it goes
 - Trends › Where it goes: last month as shares of take-home pay. Needs · wants · saved against the 50/30/20 guide; food eaten out vs groceries with the typical share (about 38%, New York area and US); and each everyday category against its usual share. Each category's page shows its share too, and whether it counts as a need or a want (tap to change).
 - Wrap up asks about the cause, not just the bill: a category over its limit 2–3 months in a row ("Dining went over 3 months in a row: about $520 a month against $400"). When the budget's tight it recommends bringing it back down, with a weekly amount to aim for, or easing down halfway first; raising the limit is offered only when there's room.
 - A stopped bill now leaves its category's usual everywhere at once: Plan, the Budget card, Bills, suggested limits and the emergency-fund estimate all agree.
-- Fixed: a stopped bill kept being held in its category when it had been stopped while sorted somewhere else (a car loan stopped as "Loans" whose payments are in Car payment). It's found by its payments now, at any price and under any wording from the same company ("WELLS FARGO AUTO PMT" for Wells Fargo), unless another running bill in that category is from the same company. A category's page lists its stopped bills and how much each was taking out of the usual.
+- Fixed: a stopped bill kept being held in its category when it had been stopped while sorted somewhere else (a loan stopped as "Loans" whose payments are in Car payment). It's found by its payments now, at any price and under any wording from the same company (the bank's "… AUTO PMT" for the lender), unless another running bill in that category is from the same company. A category's page lists its stopped bills and how much each was taking out of the usual.
 
 ## 0.41: Pay it back
 - Overspending gets paid back: when a month ends over, Wrap up offers to pay it back from the next month, so overspending can't pile up on cards or out of savings. A big one can be spread out ("$146 a month for 3 months") so one bad month doesn't leave the next with nothing. The Budget card shows "Paying back November · 1 of 3".

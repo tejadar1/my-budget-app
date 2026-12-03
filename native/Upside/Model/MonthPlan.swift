@@ -91,7 +91,7 @@ extension BudgetStore {
             } else if known.isEmpty {
                 expected = max(usual, paid)
             } else {
-                let knownUsual = known.reduce(0) { $0 + billUsual($1, before: month) }
+                let knownUsual = known.reduce(0) { $0 + billUsual($1, before: month, among: known) }
                 let paidKnown = max(0, -spendingTransactions.filter { t in
                     t.categoryId == c.id && isInMonth(t.date, month) && known.contains { Self.charge(t, isFor: $0.id) }
                 }.reduce(0) { $0 + $1.amount })
@@ -133,7 +133,7 @@ extension BudgetStore {
         let items = known.map { bill in
             BillBreakdown.Item(bill: bill,
                                paid: max(0, -charges.filter { Self.charge($0, isFor: bill.id) }.reduce(0) { $0 + $1.amount }),
-                               usual: billUsual(bill, before: month),
+                               usual: billUsual(bill, before: month, among: known),
                                markedPaid: said.contains(Self.paidKey(bill.id, month)))
         }
         let others = charges.filter { t in !known.contains { Self.charge(t, isFor: $0.id) } }.sorted { $0.date > $1.date }
@@ -144,8 +144,20 @@ extension BudgetStore {
     }
 
     /// A known bill's usual month (3-month average of its own charges).
-    func billUsual(_ bill: Recurring, before month: Date) -> Cents {
-        let charges = spendingTransactions.filter { $0.categoryId == bill.categoryId && Self.charge($0, isFor: bill.id) }
+    /// Its payments under any wording from the same company count too
+    /// ("ACME HOME LOANS" one month, "ACME HOME LOANS FUTURE AMOUNT TRAN"
+    /// the next), unless another bill in the category is from that company
+    /// or the bill is one price of a store that bills several things.
+    func billUsual(_ bill: Recurring, before month: Date, among known: [Recurring]? = nil) -> Cents {
+        let others = (known ?? recurringCharges()).filter { $0.id != bill.id && $0.categoryId == bill.categoryId }
+        let company = bill.id.contains("|") ? nil : Self.companyWord(bill.name)
+        let shared = company.map { c in others.contains { Self.companyWord($0.name) == c } } ?? true
+        let charges = spendingTransactions.filter { t in
+            guard t.categoryId == bill.categoryId else { return false }
+            if Self.charge(t, isFor: bill.id) { return true }
+            guard let company, !shared, !others.contains(where: { Self.charge(t, isFor: $0.id) }) else { return false }
+            return Self.companyWord(t.payee) == company
+        }
         return max(0, -(perAccountAverage(charges, before: month) ?? 0))
     }
 
