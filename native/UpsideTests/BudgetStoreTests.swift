@@ -2138,6 +2138,112 @@ final class BudgetStoreTests: XCTestCase {
         XCTAssertEqual(line?.expected, 15_000 + 30_000, "the policy, plus the premium's usual share")
     }
 
+    // MARK: - Actions no test ran before (from the coverage report)
+
+    /// Adding to a goal and deleting it: the money set aside follows.
+    func testAddingToAGoalAndDeletingIt() {
+        let store = makeStore()  // October
+        store.saveGoal(Goal(id: "g", name: "Couch", kind: .purchase, target: 120_000, due: date(2027, 4, 1)))
+        store.addToGoal("g", 10_000)
+        XCTAssertEqual(store.goals.first?.saved, 10_000)
+        XCTAssertGreaterThan(store.monthPlan(store.currentMonth).goals, 0, "set aside each month")
+        store.deleteGoal("g")
+        XCTAssertTrue(store.goals.isEmpty)
+        XCTAssertEqual(store.monthPlan(store.currentMonth).goals, 0, "nothing set aside once it's gone")
+    }
+
+    /// Deleting a trip puts its purchases back in their categories.
+    func testDeletingATripPutsItsPurchasesBack() {
+        let store = makeStore()  // October
+        let october = store.currentMonth
+        store.saveTrip(Trip(id: "beach", name: "Beach", start: date(2026, 10, 2), end: date(2026, 10, 4), budget: nil))
+        var t = Transaction(id: "hotel", accountId: "r", date: date(2026, 10, 3), amount: -30_000, payee: "SEASIDE INN", categoryId: "dining")
+        t.tripId = "beach"
+        store.data.transactions.append(t)
+        let withTrip = store.spent("dining", in: october)
+        store.deleteTrip("beach")
+        XCTAssertTrue(store.data.trips.isEmpty)
+        XCTAssertNil(store.data.transactions.first { $0.id == "hotel" }?.tripId)
+        XCTAssertEqual(store.spent("dining", in: october), withTrip + 30_000, "back in Dining")
+    }
+
+    /// Still paying: an income source quiet for weeks keeps counting.
+    func testStillPayingIsRememberedAndCanBeUndone() {
+        let store = makeStore()
+        store.setStillPaying("payroll", true)
+        XCTAssertEqual(store.data.incomeStillPaying, ["payroll"])
+        store.setStillPaying("payroll", false)
+        XCTAssertNil(store.data.incomeStillPaying, "nothing left stored")
+    }
+
+    /// A stopped bill reads as stopped from its month, and not after Restart.
+    func testIsStoppedFollowsStopAndRestart() {
+        let store = makeStore()
+        for m in [7, 8, 9] {
+            store.data.transactions.append(Transaction(id: "gym\(m)", accountId: "r", date: date(2026, m, 6),
+                                                       amount: -4_000, payee: "RIVERSIDE GYM", categoryId: "fitness"))
+        }
+        let bill = store.recurringCharges().first { $0.name.uppercased().contains("RIVERSIDE") }!
+        store.stopBill(bill, lastPayment: nil)
+        XCTAssertTrue(store.isStopped(bill.id, in: store.currentMonth))
+        XCTAssertFalse(store.isStopped(bill.id, in: store.month(-1, from: store.currentMonth)), "earlier months still had it")
+        store.restartBill(bill.id)
+        XCTAssertFalse(store.isStopped(bill.id, in: store.currentMonth))
+    }
+
+    /// Renaming trims and ignores blanks; hiding leaves the budget but keeps history.
+    func testRenamingAndHidingACategory() {
+        let store = makeStore()
+        store.renameCategory("dining", to: "  Restaurants  ")
+        XCTAssertEqual(store.category("dining")?.name, "Restaurants")
+        store.renameCategory("dining", to: "   ")
+        XCTAssertEqual(store.category("dining")?.name, "Restaurants", "a blank name is ignored")
+        store.hideCategory("dining")
+        XCTAssertFalse(store.everydayCategories.contains { $0.id == "dining" }, "out of the budget")
+        XCTAssertEqual(store.data.categories.first { $0.id == "dining" }?.isHidden, true, "history kept")
+    }
+
+    /// Sorting one purchase, and whose an account is.
+    func testSettingACategoryAndAnAccountsOwner() {
+        let store = makeStore()
+        store.data.transactions.append(Transaction(id: "p1", accountId: "r", date: date(2026, 10, 2), amount: -2_500,
+                                                   payee: "CORNER DELI", categoryId: "shopping"))
+        store.setCategory("p1", "dining", remember: true)
+        XCTAssertEqual(store.data.transactions.first { $0.id == "p1" }?.categoryId, "dining")
+        store.setOwner("r", .shared)
+        XCTAssertEqual(store.account("r")?.owner, .shared)
+    }
+
+    /// Cards grew in a month when charges beat payments; Wrap up reads it.
+    func testCardsGrewIsChargesMinusPayments() {
+        let store = makeStore()  // October
+        store.data.accounts.append(Account(id: "card", name: "Rewards Card", institution: "Bank", kind: .credit, balance: -80_000))
+        let september = store.month(-1, from: store.currentMonth)
+        store.data.transactions.append(Transaction(id: "c1", accountId: "card", date: date(2026, 9, 5), amount: -50_000,
+                                                   payee: "HOME GOODS", categoryId: "shopping"))
+        store.data.transactions.append(Transaction(id: "c2", accountId: "card", date: date(2026, 9, 20), amount: 20_000,
+                                                   payee: "PAYMENT THANK YOU", categoryId: nil, isTransfer: true))
+        XCTAssertEqual(store.cardsGrew(in: september), 30_000)
+        store.data.transactions.append(Transaction(id: "c3", accountId: "card", date: date(2026, 9, 28), amount: 40_000,
+                                                   payee: "PAYMENT THANK YOU", categoryId: nil, isTransfer: true))
+        XCTAssertEqual(store.cardsGrew(in: september), 0, "paid down: it didn't grow")
+    }
+
+    /// "Savings covered it" / "Skip it": Wrap up stops asking, nothing moves.
+    func testLettingGoStopsAskingAndMovesNoMoney() {
+        let store = BudgetStore(data: DemoData.make(), isDemo: true)
+        let last = store.month(-1, from: store.currentMonth)
+        let left = store.monthPlan(last).leftToSpend
+        store.data.transactions.append(Transaction(id: "over", accountId: "joint",
+                                                   date: store.calendar.date(byAdding: .day, value: 14, to: last)!,
+                                                   amount: -(left + 40_000), payee: "FURNITURE STORE", categoryId: "shopping"))
+        guard let check = store.monthCheckIn(), check.overspent > 0 else { return XCTFail("last month went over") }
+        let plan = store.monthPlan(store.currentMonth)
+        store.letGo(.overspent, for: check.month)
+        XCTAssertEqual(store.monthCheckIn()?.overspent ?? 0, 0, "asked once")
+        XCTAssertEqual(store.monthPlan(store.currentMonth), plan, "nothing moves")
+    }
+
     func testMonthEndCheckInCatchesUpWhatWasntMoved() {
         let store = makeStore()
         store.data.priorities = Priorities(savings: 50_000)  // $500 a month

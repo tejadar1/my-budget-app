@@ -98,20 +98,7 @@ extension BudgetStore {
         return steps
     }
 
-    /// A limit under 75% of what you usually spend: likely to fail.
-    func isBigCut(_ dollars: Int, for category: Category) -> Bool {
-        guard dollars > 0, let usual = averageSpent(category.id, before: currentMonth), usual > 0 else { return false }
-        return Double(dollars * 100) < Double(usual) * 0.75
-    }
-
     // MARK: - Reality check
-
-    /// How much more your usual everyday spending is than what there is to
-    /// spend, with savings kept as planned. 0 = your usual fits.
-    func realityGap(toSpend: Cents) -> Cents {
-        let usual = everydayCategories.reduce(0) { $0 + (averageSpent($1.id, before: currentMonth) ?? 0) }
-        return max(0, usual - toSpend)
-    }
 
     static func round10(_ cents: Double) -> Cents { Int((cents / 1000).rounded()) * 1000 }
 

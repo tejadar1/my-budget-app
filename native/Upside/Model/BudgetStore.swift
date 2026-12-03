@@ -385,10 +385,6 @@ final class BudgetStore {
         return perAccountAverage(txns, before: month).map { max(0, -$0) }
     }
 
-    func averageTotal(before month: Date) -> Cents? {
-        perAccountAverage(spendingTransactions.filter { !isTripSpending($0) }, before: month).map { max(0, -$0) }
-    }
-
     /// This month's spending split by whose account it came from.
     func spentByOwner(categoryId: String? = nil, in month: Date, everydayOnly: Bool = false) -> [Owner: Cents] {
         var result: [Owner: Cents] = [:]
