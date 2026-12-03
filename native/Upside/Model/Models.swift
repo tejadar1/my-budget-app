@@ -336,6 +336,8 @@ struct BudgetData: Codable {
     var tripsOff: Bool?
     /// Categories you moved between needs and wants ("dining": "need").
     var categoryKinds: [String: String]?
+    /// Bill questions you answered ("monthly:<payee>", "every:<payee>").
+    var billQuestionsAnswered: [String]?
     /// Transfer wording you said is saving or investing ("ROBINHOOD FUNDS"),
     /// by payee key, so future transfers like it count toward savings.
     var savingPayees: [String]?

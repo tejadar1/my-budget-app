@@ -42,6 +42,8 @@ extension BudgetStore {
         case billMissed(id: String)
         /// A new subscription or a price increase: keep it?
         case subscription(id: String)
+        /// Looks like a bill Upside isn't sure about: is it?
+        case billQuestion(id: String)
         /// Everyday limits add up to more than there is to spend.
         case limitsOver(amount: Cents)
 
@@ -66,6 +68,7 @@ extension BudgetStore {
             case .household(let name): "household-\(name)"
             case .billMissed(let id): "missed-\(id)"
             case .subscription(let id): "subscription-\(id)"
+            case .billQuestion(let id): "billq-\(id)"
             case .payChange(let id): "pay-\(id)"
             case .limitsOver: "limits"
             }
@@ -108,6 +111,7 @@ extension BudgetStore {
         if let name = householdQuestions.first { items.append(.household(name: name)) }
         for bill in missedBills().prefix(2) { items.append(.billMissed(id: bill.id)) }
         for bill in subscriptionQuestions().prefix(2) { items.append(.subscription(id: bill.id)) }
+        for question in billQuestions().prefix(2) { items.append(.billQuestion(id: question.id)) }
         // Limits past what there is to spend, beyond the overspending above.
         let overPart = max(0, cost.total - cost.fromUnassigned - decided)
         let limitsPart = max(0, cost.needed - overPart) / 100 * 100

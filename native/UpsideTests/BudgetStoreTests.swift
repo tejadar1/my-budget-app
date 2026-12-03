@@ -2244,6 +2244,93 @@ final class BudgetStoreTests: XCTestCase {
         XCTAssertEqual(store.monthPlan(store.currentMonth), plan, "nothing moves")
     }
 
+    // MARK: - Is this a bill?
+
+    private func json(_ d: BudgetData) -> NSObject {
+        let raw = try! JSONEncoder.upside.encode(d)
+        return try! JSONSerialization.jsonObject(with: raw) as! NSObject
+    }
+
+    /// A utility filed under Home, a little different each month: Upside
+    /// asks, and Yes makes it a bill in the category you pick.
+    func testAVaryingMonthlyChargeOutsideBillsIsAskedAndYesMakesItABill() {
+        let store = makeStore()  // October
+        for (m, amount) in [(7, 6_200), (8, 13_900), (9, 9_100)] {
+            store.data.transactions.append(Transaction(id: "en\(m)", accountId: "r", date: date(2026, m, 14),
+                                                       amount: -amount, payee: "RIVERBEND ENERGY", categoryId: "home"))
+        }
+        let october = store.currentMonth
+        XCTAssertFalse(store.recurringCharges().contains { $0.name == "RIVERBEND ENERGY" }, "too varied to call on its own")
+        guard let q = store.billQuestions().first(where: { $0.name == "RIVERBEND ENERGY" }) else { return XCTFail("asked") }
+        XCTAssertEqual(q.kind, .monthly)
+        XCTAssertEqual(q.amount, 9_100)
+        XCTAssertTrue(store.attention().contains(.billQuestion(id: q.id)), "in Needs attention")
+
+        let before = json(store.data)
+        store.undoable("bill") { store.answerBillQuestion(q, asBillIn: "utilities") }
+        XCTAssertTrue(store.recurringCharges().contains { $0.name == "RIVERBEND ENERGY" && $0.categoryId == "utilities" }, "a bill now")
+        XCTAssertGreaterThan(store.billLines(october).first { $0.category.id == "utilities" }?.expected ?? 0, 0, "held for")
+        XCTAssertNil(store.billQuestions().first { $0.id == q.id }, "asked once")
+        store.undoLast()
+        XCTAssertEqual(json(store.data), before, "Undo puts everything back")
+    }
+
+    /// "Not a bill" only remembers the answer: no money moves, no purchase moves.
+    func testNoToABillQuestionMovesNothing() {
+        let store = makeStore()
+        for (m, amount) in [(7, 6_200), (8, 13_900), (9, 9_100)] {
+            store.data.transactions.append(Transaction(id: "en\(m)", accountId: "r", date: date(2026, m, 14),
+                                                       amount: -amount, payee: "RIVERBEND ENERGY", categoryId: "home"))
+        }
+        let q = store.billQuestions().first { $0.name == "RIVERBEND ENERGY" }!
+        let plan = store.monthPlan(store.currentMonth), transactions = store.data.transactions
+        store.answerBillQuestion(q, asBillIn: nil)
+        XCTAssertEqual(store.monthPlan(store.currentMonth), plan)
+        XCTAssertEqual(store.data.transactions, transactions)
+        XCTAssertNil(store.billQuestions().first { $0.id == q.id })
+    }
+
+    /// Rent by Zelle to a person, about monthly: asked too.
+    func testMonthlyZelleToAPersonIsAsked() {
+        let store = makeStore()
+        for (m, amount) in [(7, 180_000), (8, 185_000), (9, 240_000)] {
+            store.data.transactions.append(Transaction(id: "z\(m)", accountId: "r", date: date(2026, m, 1),
+                                                       amount: -amount, payee: "Zelle payment to Jordan Lee", categoryId: "gifts"))
+        }
+        XCTAssertNotNil(store.billQuestions().first { $0.kind == .monthly && $0.amount == 185_000 })
+    }
+
+    /// Groceries, dining and the like aren't asked about, however regular.
+    func testEverydayStoresAreNeverAsked() {
+        let store = makeStore()
+        for m in [7, 8, 9] {
+            store.data.transactions.append(Transaction(id: "g\(m)", accountId: "r", date: date(2026, m, 3),
+                                                       amount: -9_000 - m * 1_000, payee: "CORNER MARKET", categoryId: "groceries"))
+        }
+        XCTAssertNil(store.billQuestions().first { $0.name == "CORNER MARKET" })
+    }
+
+    /// Every 3 months at about the same amount: offered money set aside, as a
+    /// bill goal due one interval after the last charge.
+    func testAQuarterlyBillIsOfferedMoneySetAside() {
+        let store = makeStore()  // October
+        for (m, amount) in [(4, 30_000), (7, 31_000)] {
+            store.data.transactions.append(Transaction(id: "w\(m)", accountId: "r", date: date(2026, m, 15),
+                                                       amount: -amount, payee: "LAKESIDE WATER DISTRICT", categoryId: "utilities"))
+        }
+        guard let q = store.billQuestions().first(where: { $0.name == "LAKESIDE WATER DISTRICT" }) else { return XCTFail("asked") }
+        XCTAssertEqual(q.kind, .every(months: 3))
+        XCTAssertEqual(q.monthly, (31_000 + 2) / 3)
+        let before = store.monthPlan(store.currentMonth).goals
+        store.setAsideForBill(q)
+        let goal = store.goals.first { $0.name == "Lakeside Water District" || $0.id == "bill-\(q.key)" }
+        XCTAssertEqual(goal?.repeatsMonths, 3)
+        XCTAssertEqual(goal?.target, q.amount)
+        XCTAssertEqual(goal?.due, date(2026, 10, 15))
+        XCTAssertGreaterThan(store.monthPlan(store.currentMonth).goals, before, "money set aside")
+        XCTAssertNil(store.billQuestions().first { $0.id == q.id }, "asked once")
+    }
+
     func testMonthEndCheckInCatchesUpWhatWasntMoved() {
         let store = makeStore()
         store.data.priorities = Priorities(savings: 50_000)  // $500 a month

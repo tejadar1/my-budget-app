@@ -60,6 +60,9 @@ final class BudgetInvariantTests: XCTestCase {
         }
         let ronPay = r(25...45) * 10_000, jadiraPay = r(15...35) * 10_000
         let rent = r(15...30) * 10_000
+        // A quarterly water bill (April, July): offered money set aside.
+        add("r", 4, 15, -30_000, "LAKESIDE WATER DISTRICT", "utilities")
+        add("r", 7, 15, -30_000, "LAKESIDE WATER DISTRICT", "utilities")
         for m in 6...10 {
             add("r", m, 1, ronPay, "CON EDISON PAYROLL", "income")
             add("r", m, 15, ronPay, "CON EDISON PAYROLL", "income")
@@ -69,6 +72,9 @@ final class BudgetInvariantTests: XCTestCase {
             // bill); some landlords charge a fee now and then (not the rent).
             add("r", m, 1, -rent, m == 8 && seed % 2 == 0 ? "LANDLORD LLC ONLINE PMT" : "LANDLORD LLC", "housing")
             if r(0...3) == 0 { add("r", m, 20, -r(5...9) * 1_000, "LANDLORD LLC LATE FEE", "housing") }
+            // A utility filed under Home that varies (Upside asks if it's a
+            // bill), and a quarterly water bill (offered money set aside).
+            add("r", m, 14, -r(50...160) * 100, "RIVERBEND ENERGY", "home")
             // A monthly policy, and once a yearly premium, from the same insurer.
             add("j", m, 10, -12_000, "PINECREST INSURANCE AUTO", "insurance")
             if m == 7 { add("j", m, 22, -r(60...120) * 1_000, "PINECREST INS HOME", "insurance") }
@@ -212,7 +218,24 @@ final class BudgetInvariantTests: XCTestCase {
                 let before = s.monthPlan(month)
                 let beforeCost = s.overrunCost(in: month)
                 let beforeLimits = s.everydayCategories.map { s.limit($0, in: month) }
-                switch Int.random(in: 0...12, using: &rng) {
+                switch Int.random(in: 0...13, using: &rng) {
+                case 13:
+                    // Answer an "Is this a bill?" question: No moves nothing;
+                    // Yes makes it a bill (or sets money aside); never asked again.
+                    guard let q = s.billQuestions().randomElement(using: &rng) else { break }
+                    switch (q.kind, Int.random(in: 0...1, using: &rng)) {
+                    case (_, 0):
+                        s.answerBillQuestion(q, asBillIn: nil)
+                        XCTAssertEqual(s.monthPlan(month), before, "\(label): No moves nothing")
+                    case (.every, _):
+                        s.setAsideForBill(q)
+                        XCTAssertGreaterThanOrEqual(s.monthPlan(month).goals, before.goals, "\(label): money set aside")
+                    default:
+                        let cat = s.expenseCategories.filter { $0.group == "Bills" }.randomElement(using: &rng)!
+                        s.answerBillQuestion(q, asBillIn: cat.id)
+                        XCTAssertTrue(s.recurringCharges().contains { BudgetStore.storeKey($0.id) == q.key }, "\(label): a bill now")
+                    }
+                    XCTAssertNil(s.billQuestions().first { $0.id == q.id }, "\(label): asked once")
                 case 8:
                     // Pay back overspending, all now or spread: this month has
                     // exactly the first share less; last month doesn't move.
@@ -432,7 +455,14 @@ extension BudgetInvariantTests {
                 let lines = s.billLines(month)
                 let sources = s.incomeSources(before: month)
                 let options = s.overrunCost(in: month).options
-                switch Int.random(in: 0...5, using: &rng) {
+                switch Int.random(in: 0...6, using: &rng) {
+                case 6:
+                    guard let q = s.billQuestions().randomElement(using: &rng) else { continue }
+                    if case .every = q.kind {
+                        s.undoable("set aside") { s.setAsideForBill(q) }
+                    } else {
+                        s.undoable("a bill") { s.answerBillQuestion(q, asBillIn: Bool.random(using: &rng) ? "utilities" : nil) }
+                    }
                 case 0:
                     guard let b = bills.randomElement(using: &rng) else { continue }
                     s.undoable("stop") { s.stopBill(b, afterThisMonth: Bool.random(using: &rng)) }

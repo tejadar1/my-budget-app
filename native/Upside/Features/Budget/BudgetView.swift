@@ -16,6 +16,7 @@ struct BudgetView: View {
     @State private var askHousehold: String?
     @State private var askMissed: Recurring?
     @State private var askSubscription: Recurring?
+    @State private var askBill: BillQuestion?
     /// A sheet opened from Start December returns to it when closed.
     @State private var backToStart = false
     /// "Ron's paycheck went down $500" from Needs attention.
@@ -113,6 +114,7 @@ struct BudgetView: View {
             .sheet(item: $sheet, onDismiss: sheetClosed) { sheetView($0) }
             .onAppear(perform: openFromLaunchArgs)
             .apply { questions($0) }
+            .apply { billQuestionDialog($0) }
         }
     }
 
@@ -142,6 +144,46 @@ struct BudgetView: View {
         case .recap(let month): RecapView(month: month)
         case .purchase(let id): TransactionSheet(transactionId: id)
         }
+    }
+
+    /// "Is this a bill?": a monthly one goes in the Bills category you pick;
+    /// one every few months gets money set aside. "No" only remembers it.
+    private func billQuestionDialog<Content: View>(_ content: Content) -> some View {
+        content.confirmationDialog(askBill.map { Self.billQuestionTitle($0) } ?? "",
+                                   isPresented: Binding(get: { askBill != nil }, set: { if !$0 { askBill = nil } }),
+                                   titleVisibility: .visible, presenting: askBill) { q in
+            if case .every = q.kind {
+                Button("Set aside \(Money.short(q.monthly)) a month") {
+                    Haptics.success()
+                    withAnimation { store.undoable("Setting aside for \(Merchant.clean(q.name))") { store.setAsideForBill(q) } }
+                }
+            } else {
+                ForEach(store.expenseCategories.filter { $0.group == "Bills" }) { c in
+                    Button("Yes, in \(c.name)") {
+                        Haptics.success()
+                        withAnimation { store.undoable("\(Merchant.clean(q.name)) is a bill") { store.answerBillQuestion(q, asBillIn: c.id) } }
+                    }
+                }
+            }
+            Button("Not a bill") {
+                Haptics.tap()
+                withAnimation { store.undoable("\(Merchant.clean(q.name)) isn't a bill") { store.answerBillQuestion(q, asBillIn: nil) } }
+            }
+        } message: { q in
+            Text(Self.billQuestionMessage(q))
+        }
+    }
+
+    static func billQuestionTitle(_ q: BillQuestion) -> String {
+        if case .every(let m) = q.kind { return "\(Merchant.clean(q.name)) every \(m) months?" }
+        return "Is \(Merchant.clean(q.name)) a bill?"
+    }
+
+    static func billQuestionMessage(_ q: BillQuestion) -> String {
+        if case .every(let m) = q.kind {
+            return "About \(Money.short(q.amount)) every \(m) months, last on \(q.lastDate.formatted(.dateTime.month(.abbreviated).day())). Setting aside \(Money.short(q.monthly)) a month means it's ready when it comes."
+        }
+        return "About \(Money.short(q.amount)) a month, around day \(Calendar.current.component(.day, from: q.lastDate)) of the month. As a bill, Upside holds money for it each month."
     }
 
     /// The one-tap questions Needs attention asks. Kept out of `body` so
@@ -219,6 +261,7 @@ struct BudgetView: View {
         case .household(let name): askHousehold = name
         case .billMissed(let id): askMissed = store.missedBills().first { $0.id == id }
         case .subscription(let id): askSubscription = store.subscriptionQuestions().first { $0.id == id }
+        case .billQuestion(let id): askBill = store.billQuestions().first { $0.id == id }
         case .payChange(let id): askPay = store.payChanges().first { $0.sourceId == id }
         case .limitsOver: sheet = .overrun(nil)
         }
@@ -570,6 +613,16 @@ struct AttentionList: View {
                             subtitle: "\(Money.exact(bill.amount)) a month since \(bill.firstDate.formatted(.dateTime.month(.wide))). Keep it?") {
                         SymbolIcon(symbol: "sparkles", color: .purple)
                     }
+                }
+            }
+        case .billQuestion(let id):
+            if let q = store.billQuestions().first(where: { $0.id == id }) {
+                ListRow(title: Self.billQuestionTitle(q),
+                        subtitle: {
+                            if case .every = q.kind { return "About \(Money.short(q.amount)) each time. Set money aside?" }
+                            return "About \(Money.short(q.amount)) a month. Count it as a bill?"
+                        }()) {
+                    SymbolIcon(symbol: "questionmark.circle.fill", color: .teal)
                 }
             }
         case .billMissed(let id):

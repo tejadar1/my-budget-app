@@ -5,6 +5,11 @@ Newest first. The top section goes into TestFlight's "What to Test" for each bui
 ## Next
 - A reworded bill is matched only at about its usual amount, so a different charge from the same company (a yearly premium next to a monthly policy) is still held for.
 
+## Next
+- "It's a bill or subscription" is back on every purchase's page, as a tap: pick the Bills category, and Upside offers to file the store's other charges too.
+- Needs attention asks "Is this a bill?" about charges that look like one but Upside couldn't be sure of: about monthly from the same payee at a regular time with amounts that vary (a utility filed under Home, rent by Zelle). Pick its Bills category, or say it isn't.
+- Bills every 3, 6 or 12 months at about the same amount (a quarterly water bill, a yearly premium) are offered money set aside each month, so they're ready when they come.
+
 ## 0.43.2: One bill, one hold
 - Fixed: a bill whose bank wording changed from one month to the next was held twice: once as the bill and again as "something else usually here", so a mortgage category could hold about a third more than the mortgage. It's one bill now, and its usual counts every month. That also shrinks Plan's "doesn't fit" gap by the same amount.
 

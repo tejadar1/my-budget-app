@@ -106,6 +106,18 @@ struct TransactionSheet: View {
                                 ForEach(store.data.categories.filter(\.isIncome)) { Text($0.name).tag($0.id) }
                             }
                             .pickerStyle(.navigationLink)
+                            // "It's a bill": a tap, not a long-press. Files it (and the
+                            // store's other charges, if you say so) under a Bills
+                            // category, and undoes an earlier "Not a bill".
+                            if t.amount < 0, store.category(t.categoryId)?.group != "Bills" {
+                                Menu {
+                                    ForEach(store.expenseCategories.filter { $0.group == "Bills" }) { c in
+                                        Button(c.name) { prompt = store.markAsBill(t.id, as: c.id) }
+                                    }
+                                } label: {
+                                    Label("It’s a bill or subscription", systemImage: "calendar.badge.clock")
+                                }
+                            }
                         }
 
                         if store.data.tripsOff != true {

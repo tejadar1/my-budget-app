@@ -250,4 +250,12 @@ final class UpsideUITests: XCTestCase {
         }
         app.buttons["Later"].tap()
     }
+
+    func testAPurchaseCanBeMarkedABillWithATap() {
+        launch("-open", "purchase:dining")
+        let menu = app.buttons.matching(NSPredicate(format: "label CONTAINS 'a bill or subscription'")).firstMatch
+        XCTAssertTrue(scrollTo(menu), "It's a bill or subscription is on the purchase page")
+        menu.tap()
+        XCTAssertTrue(app.buttons["Utilities"].waitForExistence(timeout: 5), "pick a Bills category")
+    }
 }
