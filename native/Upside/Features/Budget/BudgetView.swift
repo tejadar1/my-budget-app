@@ -617,7 +617,7 @@ struct AttentionList: View {
             }
         case .billQuestion(let id):
             if let q = store.billQuestions().first(where: { $0.id == id }) {
-                ListRow(title: Self.billQuestionTitle(q),
+                ListRow(title: BudgetView.billQuestionTitle(q),
                         subtitle: {
                             if case .every = q.kind { return "About \(Money.short(q.amount)) each time. Set money aside?" }
                             return "About \(Money.short(q.amount)) a month. Count it as a bill?"
