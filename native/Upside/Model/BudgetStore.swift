@@ -116,9 +116,11 @@ final class BudgetStore {
                 }
                 UserDefaults.standard.set(true, forKey: "minimizeFines")
             }
-            if !UserDefaults.standard.bool(forKey: "splitDelivery") {
+            // Once per version of the split (2: it also splits this month's,
+            // last month's and the recaps' Dining limits). Safe to run again.
+            if !UserDefaults.standard.bool(forKey: "splitDelivery2") {
                 splitDeliveryFromDining(&data, today: Date())
-                UserDefaults.standard.set(true, forKey: "splitDelivery")
+                UserDefaults.standard.set(true, forKey: "splitDelivery2")
             }
             if !UserDefaults.standard.bool(forKey: "splitCommute") {
                 splitCommuteFromGas(&data)
@@ -1231,24 +1233,46 @@ final class BudgetStore {
     /// (its last three months, rounded to $10) moves over. Safe to run twice.
     static func splitDeliveryFromDining(_ data: inout BudgetData, today: Date) {
         let since = today.addingTimeInterval(-91 * 86_400)
-        var moved: Cents = 0
         for i in data.transactions.indices where data.transactions[i].categoryId == "dining" {
             let t = data.transactions[i]
             guard BankSync.categorize(payee: t.payee, amount: t.amount, rules: []) == "delivery" else { continue }
             data.transactions[i].categoryId = "delivery"
-            if t.date >= since && t.date <= today { moved -= t.amount }
         }
+        // Delivery's usual month: its last three months, whether moved just
+        // now or by an earlier run (so running again still finds the share).
+        let moved = -data.transactions.filter {
+            $0.categoryId == "delivery" && $0.date >= since && $0.date <= today && !$0.isTransfer
+        }.reduce(0) { $0 + $1.amount }
         for i in data.rules.indices where data.rules[i].categoryId == "dining"
             && BankSync.categorize(payee: data.rules[i].payeeKey, amount: -100, rules: []) == "delivery" {
             data.rules[i].categoryId = "delivery"
         }
-        // A Dining limit keeps covering the same food: part of it is now Ordering In's.
-        guard let d = data.categories.firstIndex(where: { $0.id == "dining" }), let limit = data.categories[d].limit,
-              let o = data.categories.firstIndex(where: { $0.id == "delivery" }), data.categories[o].limit == nil else { return }
-        let share = min(limit - 1_000, Int((Double(max(0, moved)) / 3 / 1000).rounded()) * 1000)
-        guard share > 0 else { return }
-        data.categories[d].limit = limit - share
-        data.categories[o].limit = share
+        // A Dining limit keeps covering the same food: part of it is now
+        // Ordering In's. Everywhere a Dining limit is kept: the standing one,
+        // this month's and last month's plan, and each month's original plan
+        // (recaps compare with it), so no month counts delivery twice.
+        let usual = Int((Double(max(0, moved)) / 3 / 1000).rounded()) * 1000
+        guard usual > 0 else { return }
+        func split(_ limits: inout [String: Cents]) {
+            guard let dining = limits["dining"], limits["delivery"] == nil else { return }
+            let share = min(usual, max(0, dining - 1_000))
+            guard share > 0 else { return }
+            limits["dining"] = dining - share
+            limits["delivery"] = share
+        }
+        if let d = data.categories.firstIndex(where: { $0.id == "dining" }), let limit = data.categories[d].limit,
+           let o = data.categories.firstIndex(where: { $0.id == "delivery" }), data.categories[o].limit == nil {
+            var standing: [String: Cents] = ["dining": limit]
+            split(&standing)
+            data.categories[d].limit = standing["dining"]
+            data.categories[o].limit = standing["delivery"]
+        }
+        if var plan = data.plan { split(&plan.limits); data.plan = plan }
+        if var previous = data.previousPlan { split(&previous.limits); data.previousPlan = previous }
+        if var originals = data.originalLimits {
+            for key in originals.keys { split(&originals[key]!) }
+            data.originalLimits = originals
+        }
     }
 
     /// Rides and transit used to land in Gas & Auto. Moves them (and any

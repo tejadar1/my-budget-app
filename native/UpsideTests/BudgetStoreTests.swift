@@ -2387,6 +2387,56 @@ final class BudgetStoreTests: XCTestCase {
         XCTAssertEqual(data.categories, once.categories)
     }
 
+    /// The split reaches every kept Dining limit: this month's plan (a
+    /// December-only Dining), last month's plan, and the original plans that
+    /// recaps compare with. Each still adds up to what Dining had.
+    func testTheDeliverySplitReachesThisMonthsPlanAndPastRecaps() {
+        var data = BudgetData()
+        let today = date(2026, 10, 20)
+        for (n, d) in [date(2026, 8, 3), date(2026, 9, 3), date(2026, 10, 3)].enumerated() {
+            data.transactions.append(Transaction(id: "ue\(n)", accountId: "r", date: d, amount: -6_000,
+                                                 payee: "UBER EATS", categoryId: "dining"))
+        }
+        data.plan = SavingsPlan(month: date(2026, 10, 1), goal: 0, limits: ["dining": 50_000, "shopping": 20_000])
+        data.previousPlan = SavingsPlan(month: date(2026, 9, 1), goal: 0, limits: ["dining": 45_000])
+        data.originalLimits = ["2026-09": ["dining": 45_000, "groceries": 60_000], "2026-08": ["groceries": 60_000]]
+
+        BudgetStore.splitDeliveryFromDining(&data, today: today)
+        XCTAssertEqual(data.plan?.limits["delivery"], 6_000)
+        XCTAssertEqual(data.plan?.limits["dining"], 44_000, "October's plan still adds up to $500")
+        XCTAssertEqual(data.plan?.limits["shopping"], 20_000, "others untouched")
+        XCTAssertEqual(data.previousPlan?.limits["dining"], 39_000)
+        XCTAssertEqual(data.previousPlan?.limits["delivery"], 6_000)
+        XCTAssertEqual(data.originalLimits?["2026-09"]?["dining"], 39_000, "September's recap compares like with like")
+        XCTAssertEqual(data.originalLimits?["2026-09"]?["delivery"], 6_000)
+        XCTAssertNil(data.originalLimits?["2026-08"]?["delivery"], "a month without a Dining limit gets none")
+
+        let once = data
+        BudgetStore.splitDeliveryFromDining(&data, today: today)
+        XCTAssertEqual(data.plan, once.plan, "safe to run twice")
+        XCTAssertEqual(data.originalLimits, once.originalLimits)
+    }
+
+    /// A phone that ran the first version (orders moved, standing limit
+    /// split, plans not) gets the plans split when the new version runs.
+    func testTheSplitFinishesOnAPhoneThatRanTheFirstVersion() {
+        var data = BudgetData()
+        let today = date(2026, 10, 20)
+        for (n, d) in [date(2026, 8, 3), date(2026, 9, 3), date(2026, 10, 3)].enumerated() {
+            data.transactions.append(Transaction(id: "ue\(n)", accountId: "r", date: d, amount: -6_000,
+                                                 payee: "UBER EATS", categoryId: "delivery"))  // already moved
+        }
+        if let d = data.categories.firstIndex(where: { $0.id == "dining" }) { data.categories[d].limit = 34_000 }
+        if let o = data.categories.firstIndex(where: { $0.id == "delivery" }) { data.categories[o].limit = 6_000 }
+        data.plan = SavingsPlan(month: date(2026, 10, 1), goal: 0, limits: ["dining": 50_000])
+
+        BudgetStore.splitDeliveryFromDining(&data, today: today)
+        XCTAssertEqual(data.plan?.limits["dining"], 44_000)
+        XCTAssertEqual(data.plan?.limits["delivery"], 6_000)
+        XCTAssertEqual(data.categories.first { $0.id == "dining" }?.limit, 34_000, "the standing split isn't done twice")
+        XCTAssertEqual(data.categories.first { $0.id == "delivery" }?.limit, 6_000)
+    }
+
     /// Where it goes counts ordering in as food eaten out.
     func testOrderingInCountsAsFoodEatenOut() {
         let store = makeStore()  // October
