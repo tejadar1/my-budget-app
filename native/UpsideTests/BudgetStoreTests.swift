@@ -232,7 +232,7 @@ final class BudgetStoreTests: XCTestCase {
         XCTAssertEqual(BankSync.categorize(payee: "TESLA SUPERCHARGER US", amount: -1_000, rules: []), "gas")
         let expected: [(String, String)] = [
             ("VEOLIA WATER NEW YORK", "utilities"), ("AMAZON PRIME*2K4", "subscriptions"), ("AMZN Mktp US", "shopping"),
-            ("UBER *EATS", "dining"), ("UBER *TRIP", "commute"), ("UBER EATS PENDING", "dining"),
+            ("UBER *EATS", "delivery"), ("UBER *TRIP", "commute"), ("UBER EATS PENDING", "delivery"),
             ("COMEDY CELLAR", "entertainment"), ("STOP & SHOP 0412", "groceries"), ("SHAKE SHACK 1102", "dining"),
             ("METLIFE AUTO", "insurance"), ("DUANE READE #14", "health"), ("GREAT CLIPS", "personal"),
             ("PETSMART 1234", "pets"), ("HERTZ RENT-A-CAR", "travel"), ("T-MOBILE AUTOPAY", "phone"),
