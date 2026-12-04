@@ -2337,6 +2337,66 @@ final class BudgetStoreTests: XCTestCase {
         XCTAssertNil(store.billQuestions().first { $0.id == q.id }, "asked once")
     }
 
+    // MARK: - Ordering In
+
+    /// Delivery apps sort to Ordering In; restaurants stay in Dining, and
+    /// Uber rides stay in Commuting.
+    func testDeliveryAppsSortToOrderingIn() {
+        let sort = { (payee: String) in BankSync.categorize(payee: payee, amount: -2_500, rules: []) }
+        XCTAssertEqual(sort("DOORDASH*CORNER THAI"), "delivery")
+        XCTAssertEqual(sort("UBER *EATS PENDING"), "delivery")
+        XCTAssertEqual(sort("Uber Eats"), "delivery")
+        XCTAssertEqual(sort("GRUBHUB*NOODLEHOUSE"), "delivery")
+        XCTAssertEqual(sort("SEAMLESS*PIZZA PLACE"), "delivery")
+        XCTAssertEqual(sort("CHIPOTLE 1234"), "dining")
+        XCTAssertEqual(sort("UBER *TRIP"), "commute")
+        XCTAssertEqual(BudgetStore.flexibility["delivery"], 1, "as easy to cut as dining")
+        XCTAssertTrue(BudgetStore.neverBills.contains("delivery"))
+        XCTAssertNotNil(Category.defaults.first { $0.id == "delivery" && $0.group == "Everyday" })
+    }
+
+    /// Once: past delivery orders and their rules move out of Dining, and a
+    /// Dining limit is split so the two add up to what Dining had.
+    func testPastDeliveryOrdersMoveOutOfDiningAndTheLimitSplits() {
+        var data = BudgetData()
+        let today = date(2026, 10, 20)
+        if let i = data.categories.firstIndex(where: { $0.id == "dining" }) { data.categories[i].limit = 40_000 }
+        for (n, d) in [date(2026, 8, 3), date(2026, 9, 3), date(2026, 10, 3)].enumerated() {
+            data.transactions.append(Transaction(id: "dd\(n)", accountId: "r", date: d, amount: -6_000,
+                                                 payee: "DOORDASH*CORNER THAI", categoryId: "dining"))
+            data.transactions.append(Transaction(id: "ch\(n)", accountId: "r", date: d, amount: -2_000,
+                                                 payee: "CHIPOTLE 1234", categoryId: "dining"))
+        }
+        data.rules.append(PayeeRule(payeeKey: BudgetStore.payeeKey("DOORDASH*CORNER THAI"), categoryId: "dining"))
+        let total = data.transactions.reduce(0) { $0 + $1.amount }
+
+        BudgetStore.splitDeliveryFromDining(&data, today: today)
+        XCTAssertEqual(data.transactions.filter { $0.payee.hasPrefix("DOORDASH") }.map(\.categoryId), ["delivery", "delivery", "delivery"])
+        XCTAssertEqual(data.transactions.filter { $0.payee.hasPrefix("CHIPOTLE") }.map(\.categoryId), ["dining", "dining", "dining"])
+        XCTAssertEqual(data.rules.first?.categoryId, "delivery", "new orders follow")
+        XCTAssertEqual(data.transactions.reduce(0) { $0 + $1.amount }, total, "no money appears or disappears")
+        let dining = data.categories.first { $0.id == "dining" }?.limit
+        let delivery = data.categories.first { $0.id == "delivery" }?.limit
+        XCTAssertEqual(delivery, 6_000, "delivery's usual month, rounded to $10")
+        XCTAssertEqual((dining ?? 0) + (delivery ?? 0), 40_000, "together, what Dining had")
+
+        // Running it again changes nothing.
+        let once = data
+        BudgetStore.splitDeliveryFromDining(&data, today: today)
+        XCTAssertEqual(data.transactions, once.transactions)
+        XCTAssertEqual(data.categories, once.categories)
+    }
+
+    /// Where it goes counts ordering in as food eaten out.
+    func testOrderingInCountsAsFoodEatenOut() {
+        let store = makeStore()  // October
+        store.data.transactions.append(Transaction(id: "o1", accountId: "r", date: date(2026, 9, 10), amount: -4_000,
+                                                   payee: "UBER EATS", categoryId: "delivery"))
+        let last = store.lastFinishedMonth
+        let food = store.foodSplit(in: last)
+        XCTAssertEqual(food.eatingOut, (store.categoryAmounts(in: last)["dining"] ?? 0) + 4_000)
+    }
+
     func testMonthEndCheckInCatchesUpWhatWasntMoved() {
         let store = makeStore()
         store.data.priorities = Priorities(savings: 50_000)  // $500 a month

@@ -187,6 +187,7 @@ struct CategoryIcon: View {
         switch id.map({ String($0.split(separator: "-").first ?? "") }) {
         case "groceries": return ("cart.fill", .green)
         case "dining": return ("fork.knife", .orange)
+        case "delivery": return ("takeoutbag.and.cup.and.straw.fill", .red)
         case "gas": return ("fuelpump.fill", .blue)
         case "commute": return ("tram.fill", .indigo)
         case "shopping": return ("bag.fill", .pink)

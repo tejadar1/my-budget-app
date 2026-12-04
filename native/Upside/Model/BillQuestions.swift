@@ -23,7 +23,7 @@ struct BillQuestion: Identifiable, Equatable {
 
 extension BudgetStore {
     /// Everyday places visited often enough to look regular, but never bills.
-    static let neverBills: Set<String> = ["groceries", "dining", "gas", "coffee", "shopping"]
+    static let neverBills: Set<String> = ["groceries", "dining", "delivery", "gas", "coffee", "shopping"]
 
     func billQuestions() -> [BillQuestion] {
         let today = now()

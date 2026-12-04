@@ -58,7 +58,8 @@ extension BudgetStore {
 
     func foodSplit(in month: Date) -> FoodSplit {
         let amounts = categoryAmounts(in: month)
-        return FoodSplit(eatingOut: amounts["dining"] ?? 0, groceries: amounts["groceries"] ?? 0)
+        // Ordering in is food away from home too, as the BLS counts it.
+        return FoodSplit(eatingOut: (amounts["dining"] ?? 0) + (amounts["delivery"] ?? 0), groceries: amounts["groceries"] ?? 0)
     }
 
     /// Needs, wants and saved (savings moved plus extra card paydown) for

@@ -116,6 +116,10 @@ final class BudgetStore {
                 }
                 UserDefaults.standard.set(true, forKey: "minimizeFines")
             }
+            if !UserDefaults.standard.bool(forKey: "splitDelivery") {
+                splitDeliveryFromDining(&data, today: Date())
+                UserDefaults.standard.set(true, forKey: "splitDelivery")
+            }
             if !UserDefaults.standard.bool(forKey: "splitCommute") {
                 splitCommuteFromGas(&data)
                 UserDefaults.standard.set(true, forKey: "splitCommute")
@@ -769,7 +773,7 @@ final class BudgetStore {
     /// How much of a category's usual spending is fair game when saving
     /// (1 = very flexible). Bills, health and "aim for $0" aren't cut.
     static let flexibility: [String: Double] = [
-        "shopping": 1, "dining": 1, "entertainment": 1, "gifts": 0.8,
+        "shopping": 1, "dining": 1, "delivery": 1, "entertainment": 1, "gifts": 0.8,
         "personal": 0.5, "kids": 0.3, "gas": 0.3, "groceries": 0.3, "commute": 0.5,
         "fitness": 0.5, "home": 0.6, "pets": 0.2,
     ]
@@ -1219,6 +1223,32 @@ final class BudgetStore {
             data.categories[d].limit = current + movedLimit
         }
         data.categories.removeAll { ids.contains($0.id) }
+    }
+
+    /// Delivery apps (DoorDash, Uber Eats, Grubhub…) used to land in Dining.
+    /// Moves those purchases and their rules to Ordering In, and splits a
+    /// Dining limit so the two add up to what Dining had: delivery's share
+    /// (its last three months, rounded to $10) moves over. Safe to run twice.
+    static func splitDeliveryFromDining(_ data: inout BudgetData, today: Date) {
+        let since = today.addingTimeInterval(-91 * 86_400)
+        var moved: Cents = 0
+        for i in data.transactions.indices where data.transactions[i].categoryId == "dining" {
+            let t = data.transactions[i]
+            guard BankSync.categorize(payee: t.payee, amount: t.amount, rules: []) == "delivery" else { continue }
+            data.transactions[i].categoryId = "delivery"
+            if t.date >= since && t.date <= today { moved -= t.amount }
+        }
+        for i in data.rules.indices where data.rules[i].categoryId == "dining"
+            && BankSync.categorize(payee: data.rules[i].payeeKey, amount: -100, rules: []) == "delivery" {
+            data.rules[i].categoryId = "delivery"
+        }
+        // A Dining limit keeps covering the same food: part of it is now Ordering In's.
+        guard let d = data.categories.firstIndex(where: { $0.id == "dining" }), let limit = data.categories[d].limit,
+              let o = data.categories.firstIndex(where: { $0.id == "delivery" }), data.categories[o].limit == nil else { return }
+        let share = min(limit - 1_000, Int((Double(max(0, moved)) / 3 / 1000).rounded()) * 1000)
+        guard share > 0 else { return }
+        data.categories[d].limit = limit - share
+        data.categories[o].limit = share
     }
 
     /// Rides and transit used to land in Gas & Auto. Moves them (and any

@@ -2,6 +2,9 @@
 
 Newest first. The top section goes into TestFlight's "What to Test" for each build.
 
+## Next
+- New category: Ordering In. DoorDash, Uber Eats, Grubhub, Seamless and other delivery apps go there instead of Dining. Past orders move over once, and if Dining had a limit, it's split so the two add up to what Dining had. Uber rides stay in Commuting. Trends counts ordering in as food eaten out.
+
 ## 0.44: Is this a bill?
 - "It's a bill or subscription" is back on every purchase's page, as a tap: pick the Bills category, and Upside offers to file the store's other charges too.
 - Needs attention asks "Is this a bill?" about charges that look like one but Upside couldn't be sure of: about monthly from the same payee at a regular time with amounts that vary (a utility filed under Home, rent by Zelle). Pick its Bills category, or say it isn't.

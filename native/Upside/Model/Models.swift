@@ -372,6 +372,7 @@ extension Category {
     static let defaults: [Category] = [
         Category(id: "groceries", name: "Groceries & Liquor", group: "Everyday"),
         Category(id: "dining", name: "Dining & Bars", group: "Everyday"),
+        Category(id: "delivery", name: "Ordering In", group: "Everyday"),
         Category(id: "gas", name: "Gas & Auto", group: "Everyday"),
         Category(id: "commute", name: "Commuting & Rides", group: "Everyday"),
         Category(id: "shopping", name: "Shopping", group: "Everyday"),

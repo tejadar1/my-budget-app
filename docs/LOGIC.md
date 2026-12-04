@@ -19,6 +19,7 @@ here and the app ever disagree, the app is wrong. Amounts are cents.
 | A category over its limit 2–3 finished months in a row is asked about once at Wrap up; when last month ended over or a higher limit doesn't fit, bringing it back down comes first, and raising is offered only when it fits | `testACategoryOverMonthAfterMonthIsAskedAboutAtWrapUp` |
 | Where it goes (read-only): each category's share of take-home uses Trends' income and spending, so shares add up to its total; needs + wants = spent whatever the labels; labels never change any money number | `testWhereItGoesSharesAddUpAndMatchTrends`, `check` |
 | When limits don't fit, Plan says why (bills categories holding $50+ over their usual, each opening to what's counted) and Fit my limits trims *your* limits, never raising one back toward its usual; flexible categories first, at most 60%, never below what's spent | `testPlanNamesWhyLimitsDontFit`, `testFittingStartsFromYourLimitsNotYourUsual` |
+| Delivery apps (DoorDash, Uber Eats, Grubhub…) are Ordering In, not Dining; once, past orders and rules move over and a Dining limit splits so the two add up to what Dining had; Ordering In counts as food eaten out | `testDeliveryAppsSortToOrderingIn`, `testPastDeliveryOrdersMoveOutOfDiningAndTheLimitSplits`, `testOrderingInCountsAsFoodEatenOut` |
 | A finished month keeps its savings, card paydown, goals and trips as planned then | `testThePastDoesntChangeWhenSettingsDo`, `testLastMonthKeepsTheSavingsCardsAndGoalsItHad` |
 
 ## Bills

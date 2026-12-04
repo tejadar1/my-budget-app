@@ -479,8 +479,10 @@ enum BankSync {
                  "tolls by mail", "toll ", "turnpike", "thruway", "port authority toll"]),
         // Fares that name the subway, before Subway the sandwich shop.
         ("commute", ["subway fare", "nyc subway", "mta subway", "subway mta", "mta*", "omny", "nyct", "metrocard"]),
-        ("dining", ["starbucks", "chipotle", "mcdonald", "dunkin", "doordash", "uber eats", "uber *eats", "ubereats", "grubhub",
-                    "seamless", "postmates", "caviar", "restaurant", "cafe", "pizza", "taco", "burger",
+        // Delivery apps before restaurants and rides ("uber eats" before "uber").
+        ("delivery", ["doordash", "dashpass", "uber eats", "uber *eats", "ubereats", "grubhub", "seamless",
+                      "postmates", "caviar", "chownow", "slice*", "gopuff"]),
+        ("dining", ["starbucks", "chipotle", "mcdonald", "dunkin", "restaurant", "cafe", "pizza", "taco", "burger",
                     "sweetgreen", "panera", "subway", "wendy's", "chick-fil-a", "kfc", "popeyes",
                     "shake shack", "five guys", "domino's", "papa john", "panda express", "jersey mike",
                     "jimmy john", "wingstop", "cava", "dig inn", "just salad", "pret a manger", "le pain",
