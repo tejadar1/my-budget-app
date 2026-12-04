@@ -2,7 +2,7 @@
 
 Newest first. The top section goes into TestFlight's "What to Test" for each build.
 
-## Next
+## 0.44.1: Ordering In
 - New category: Ordering In. DoorDash, Uber Eats, Grubhub, Seamless and other delivery apps go there instead of Dining. Past orders move over once, and if Dining had a limit, it's split so the two add up to what Dining had. Uber rides stay in Commuting. Trends counts ordering in as food eaten out.
 
 ## 0.44: Is this a bill?
