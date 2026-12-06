@@ -21,6 +21,7 @@ here and the app ever disagree, the app is wrong. Amounts are cents.
 | When limits don't fit, Plan says why (bills categories holding $50+ over their usual, each opening to what's counted) and Fit my limits trims *your* limits, never raising one back toward its usual; flexible categories first, at most 60%, never below what's spent | `testPlanNamesWhyLimitsDontFit`, `testFittingStartsFromYourLimitsNotYourUsual` |
 | Delivery apps (DoorDash, Uber Eats, Grubhub…) are Ordering In, not Dining; once, past orders and rules move over and a Dining limit splits so the two add up to what Dining had; Ordering In counts as food eaten out | `testDeliveryAppsSortToOrderingIn`, `testPastDeliveryOrdersMoveOutOfDiningAndTheLimitSplits`, `testOrderingInCountsAsFoodEatenOut` |
 | Savings is shown against what you planned, with what paid for overspending in orange; at Wrap up, savings that paid for overspending can be made up from the next month's spending money (unmoved savings is carried in instead: it's still in checking) | `testSavingsUsedForOverspendingIsMadeUpFromNextMonth`, `testMonthEndCheckInCatchesUpWhatWasntMoved` |
+| A limit set below what's already spent this month keeps this month at what's spent (rounded up to $10); the new limit starts next month | `testALimitBelowWhatsSpentStartsNextMonth` |
 | A finished month keeps its savings, card paydown, goals and trips as planned then | `testThePastDoesntChangeWhenSettingsDo`, `testLastMonthKeepsTheSavingsCardsAndGoalsItHad` |
 
 ## Bills

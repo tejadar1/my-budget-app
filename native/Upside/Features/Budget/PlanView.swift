@@ -395,6 +395,8 @@ struct PlanView: View {
                              stepNote: stepNote(c),
                              // Advice for setting limits, so only while planning the month.
                              bigCut: nil,
+                             nextMonthName: store.month(1, from: month).formatted(.dateTime.month(.wide)),
+                             standing: c.limit,
                              onStep: { startStep(c) },
                              onStopStep: { stepGoals[c.id] = nil; stopSteps.insert(c.id) },
                              dollars: Binding(get: { limits[c.id] ?? 0 }, set: { limits[c.id] = max(0, $0) }))
@@ -649,6 +651,10 @@ private struct LimitPlanRow: View {
     var stepNote: String? = nil
     /// "Usual $3,099: a big cut", for a limit far under your usual.
     var bigCut: String? = nil
+    /// Next month's name, for a limit below what's already spent this month.
+    var nextMonthName = ""
+    /// The limit from next month on, when this month's differs.
+    var standing: Cents? = nil
     var onStep: (() -> Void)? = nil
     var onStopStep: (() -> Void)? = nil
     @Binding var dollars: Int
@@ -665,8 +671,15 @@ private struct LimitPlanRow: View {
                 Text(recommended.map { "\(base) → \(Money.short($0))" } ?? base)
                     .font(.caption).foregroundStyle(.secondary).monospacedDigit()
                 // At most one short tag, in gray: notes, not warnings.
-                if covered {
-                    Text(planned.map { "\(monthName) only · planned \($0)" } ?? "\(monthName) only")
+                if underway, dollars > 0, spentSoFar > dollars * 100 {
+                    // Money already spent can't be planned away: this month
+                    // keeps it, and the new limit starts next month.
+                    let floor = Int((Double(spentSoFar) / 1000).rounded(.up)) * 1000
+                    Text("\(monthName): \(Money.short(floor)) (already spent) · \(Money.short(dollars * 100)) from \(nextMonthName)")
+                        .font(.caption).foregroundStyle(Theme.warning)
+                } else if covered {
+                    let then = standing.map { " · \(Money.short($0)) from \(nextMonthName)" } ?? ""
+                    Text((planned.map { "\(monthName) only · planned \($0)" } ?? "\(monthName) only") + then)
                         .font(.caption).foregroundStyle(.secondary)
                 } else if let planned {
                     Text("Changed from \(planned)").font(.caption).foregroundStyle(.secondary)

@@ -2476,6 +2476,27 @@ final class BudgetStoreTests: XCTestCase {
         XCTAssertEqual(store.monthCheckIn()?.savingsUsed ?? 0, 0, "asked once")
     }
 
+    /// A limit below what's already spent this month: the month keeps what's
+    /// spent (rounded up to $10) and the new limit starts next month.
+    func testALimitBelowWhatsSpentStartsNextMonth() {
+        let store = makeStore()  // October
+        let october = store.currentMonth
+        store.data.transactions.append(Transaction(id: "sh", accountId: "r", date: store.now(), amount: -51_900,
+                                                   payee: "DEPARTMENT STORE", categoryId: "shopping"))
+        let shopping = store.category("shopping")!
+        let loaded = (store.plannedLimit(shopping, in: october) ?? 0) / 100
+        store.savePlanLimits(["shopping": 200], loaded: ["shopping": loaded], extra: 0, in: october)
+        XCTAssertEqual(store.category("shopping")?.limit, 20_000, "$200 from now on")
+        XCTAssertEqual(store.plannedLimit(store.category("shopping")!, in: october), 52_000, "October keeps what's spent")
+        XCTAssertEqual(store.plannedLimit(store.category("shopping")!, in: store.month(1, from: october)), 20_000)
+        XCTAssertFalse(store.overruns(in: october).contains { $0.id == "shopping" }, "not 'over' for money already gone")
+
+        // At or above what's spent, the limit is simply the limit.
+        store.savePlanLimits(["shopping": 600], loaded: ["shopping": 520], extra: 0, in: october)
+        XCTAssertEqual(store.plannedLimit(store.category("shopping")!, in: october), 60_000)
+        XCTAssertEqual(store.category("shopping")?.limit, 60_000)
+    }
+
     func testMonthEndCheckInCatchesUpWhatWasntMoved() {
         let store = makeStore()
         store.data.priorities = Priorities(savings: 50_000)  // $500 a month

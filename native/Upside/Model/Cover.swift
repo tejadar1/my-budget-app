@@ -172,6 +172,13 @@ extension BudgetStore {
                 kept[id] = dollars * 100
             } else {
                 setLimit(id, dollars > 0 ? dollars * 100 : nil)
+                // Already spent more than that this month: the month keeps
+                // what's spent (rounded up to $10); the new limit starts next
+                // month. Money already gone can't be planned away.
+                if dollars > 0, let c = category(id) {
+                    let floor = spentFloor(c, in: month)
+                    if floor > dollars * 100 { kept[id] = floor }
+                }
             }
         }
         // Keep what last month's leftover was put toward.

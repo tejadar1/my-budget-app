@@ -3,6 +3,7 @@
 Newest first. The top section goes into TestFlight's "What to Test" for each build.
 
 ## Next
+- Setting a limit below what's already spent this month: Plan keeps this month at what's spent and starts the new limit next month ("this month: what you've spent · your new limit from next month"), instead of calling the category over for money already gone.
 - Fixed: moving delivery out of Dining also splits this month's plan, last month's plan and past recaps, so delivery isn't counted twice anywhere. Phones that already ran 0.44.1 finish the split on first launch.
 - Savings tells the truth after covering overspending: it shows what you saved against what you planned (say "$250 of $1,000"), with the part that paid for overspending in orange, instead of against the lowered target. At Wrap up, Upside offers to make that up next month (from next month's spending money, since it was spent).
 
