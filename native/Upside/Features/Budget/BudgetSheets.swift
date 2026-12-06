@@ -121,6 +121,24 @@ struct CheckInSheet: View {
                     Choice(title: "Skip it", note: "It stays in checking.") { store.letGo(.savings, for: m) },
                 ]))
         }
+        if check.savingsUsed > 0 {
+            let amount = Money.short(check.savingsUsed)
+            let used = store.cut(.savings, in: m)
+            let saved = max(0, store.savedAndInvested(in: m))
+            steps.append(Step(
+                symbol: "arrow.uturn.backward.circle",
+                title: "\(amount) of savings went to overspending",
+                message: "You planned to save \(Money.short(plan.savings + used)) in \(lastName). \(Money.short(used)) of it paid for overspending, and \(Money.short(saved)) went in. That money was spent, so making it up means saving more in \(thisName).",
+                choices: [
+                    Choice(title: "Save \(amount) more in \(thisName)",
+                           note: "\(thisName)’s spending money is \(amount) less.") {
+                        store.catchUp(.savingsUsed, check.savingsUsed, for: m)
+                    },
+                    Choice(title: "Let it go", note: "Your savings stay \(amount) behind.") {
+                        store.letGo(.savingsUsed, for: m)
+                    },
+                ]))
+        }
         if check.cardsShort > 0 {
             let paid = max(0, store.extraCardPayoff(in: m))
             let amount = Money.short(check.cardsShort)

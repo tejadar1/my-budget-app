@@ -1980,7 +1980,7 @@ final class BudgetStoreTests: XCTestCase {
         XCTAssertTrue(store.monthCheckIn()?.repeats.contains(o) ?? false, "part of Wrap up")
         let check = store.monthCheckIn()!
         XCTAssertEqual(check.decisions, check.repeats.count
-                       + [check.savingsShort, check.cardsShort, check.unspent, check.overspent].filter { $0 > 0 }.count)
+                       + [check.savingsShort, check.savingsUsed, check.cardsShort, check.unspent, check.overspent].filter { $0 > 0 }.count)
         XCTAssertEqual(store.monthStart()?.wrapUpLeft ?? check.decisions, check.decisions, "Start the month counts it too")
 
         // Bring it back down: the limit stays, and it isn't asked again this month.
@@ -2445,6 +2445,35 @@ final class BudgetStoreTests: XCTestCase {
         let last = store.lastFinishedMonth
         let food = store.foodSplit(in: last)
         XCTAssertEqual(food.eatingOut, (store.categoryAmounts(in: last)["dining"] ?? 0) + 4_000)
+    }
+
+    /// Savings that paid for overspending isn't "nearly done": the card
+    /// measures against the plan, and Wrap up offers to make it up from the
+    /// next month's spending money (that money was spent, not left in checking).
+    func testSavingsUsedForOverspendingIsMadeUpFromNextMonth() {
+        let store = makeStore()
+        store.data.accounts.append(Account(id: "sav", name: "Savings", institution: "Bank", kind: .savings, balance: 0, owner: .shared))
+        store.data.priorities = Priorities(savings: 102_000)   // $1,020 a month
+        store.now = { self.date(2026, 11, 3) }                  // October is finished
+        let october = store.month(-1, from: store.currentMonth)
+        store.data.previousPlan = SavingsPlan(month: october, goal: 0, limits: [:],
+                                              cuts: [OverrunCut(id: "c", source: .savings, amount: 76_000, categoryId: "dining")])
+        store.data.transactions.append(Transaction(id: "s1", accountId: "sav", date: date(2026, 10, 15), amount: 25_100,
+                                                   payee: "TRANSFER FROM CHECKING", categoryId: nil, isTransfer: true))
+        XCTAssertEqual(store.monthPlan(october).savings, 26_000, "the target was lowered to $260")
+        XCTAssertEqual(store.cut(.savings, in: october), 76_000)
+
+        guard let check = store.monthCheckIn() else { return XCTFail("October has a decision") }
+        XCTAssertEqual(check.savingsShort, 0, "$251 of $260: nothing left unmoved worth asking about")
+        XCTAssertEqual(check.savingsUsed, 76_000, "the $760 overspending took")
+        XCTAssertGreaterThanOrEqual(check.decisions, 1, "it counts as a decision")
+
+        let before = store.monthPlan(store.currentMonth)
+        store.catchUp(.savingsUsed, check.savingsUsed, for: check.month)
+        let after = store.monthPlan(store.currentMonth)
+        XCTAssertEqual(after.savings, before.savings + 76_000, "saved in November instead")
+        XCTAssertEqual(after.toSpend, before.toSpend - 76_000, "out of November's spending money: it was spent")
+        XCTAssertEqual(store.monthCheckIn()?.savingsUsed ?? 0, 0, "asked once")
     }
 
     func testMonthEndCheckInCatchesUpWhatWasntMoved() {

@@ -35,9 +35,9 @@ struct SavingsCard: View {
                     // One number: what's moved so far against Plan's savings.
                     HStack(alignment: .firstTextBaseline, spacing: 8) {
                         Text(Money.short(saved)).heroNumber(30).foregroundStyle(Theme.accent)
-                        Text("saved of \(Money.short(goal))").foregroundStyle(.secondary)
+                        Text("saved of \(Money.short(goal + cut))").foregroundStyle(.secondary)
                     }
-                    SplitBar(fraction: Double(saved) / Double(goal), fill: Theme.accent, height: 6)
+                    SavingsBar(saved: saved, used: cut, planned: goal + cut)
                     Text(breakdown(plan, goal: goal, cut: cut) + ". Counts money moved into savings and investment accounts.")
                         .font(.footnote).foregroundStyle(.secondary)
                 } else if cut > 0 {
@@ -224,5 +224,26 @@ struct SavingsHistoryCard: View {
             }
             .card()
         }
+    }
+}
+
+
+/// Savings against what you planned: green for what's saved, orange for what
+/// paid for overspending instead, so a month that gave most of its savings to
+/// overspending doesn't look nearly done.
+struct SavingsBar: View {
+    let saved: Cents
+    let used: Cents
+    let planned: Cents
+
+    var body: some View {
+        let total = Double(max(planned, 1))
+        let savedPart = min(1, Double(max(0, saved)) / total)
+        let usedPart = min(1 - savedPart, Double(max(0, used)) / total)
+        let parts: [(Color, Double)] = [(Theme.accent, savedPart), (Color.orange, usedPart)]
+        SplitBar(fraction: savedPart + usedPart, segments: parts.filter { $0.1 > 0 }, height: 6)
+            .accessibilityElement()
+            .accessibilityLabel("\(Money.short(max(0, saved))) saved of \(Money.short(planned)) planned"
+                                + (used > 0 ? ", \(Money.short(used)) went to overspending" : ""))
     }
 }

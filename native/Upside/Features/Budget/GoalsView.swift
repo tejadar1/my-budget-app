@@ -259,13 +259,14 @@ private struct SavingsGoalCard: View {
                 Image(systemName: "banknote.fill").foregroundStyle(Theme.accent)
                 Text("Savings").font(.headline)
                 Spacer()
-                Text(goal > 0 ? "\(Money.short(saved)) of \(Money.short(goal))"
+                // Against what you planned, before any went to overspending.
+                Text(goal > 0 ? "\(Money.short(saved)) of \(Money.short(goal + cut))"
                               : goal + cut > 0 ? "$0 this month" : "Not set")
                     .font(.subheadline).monospacedDigit().foregroundStyle(.secondary)
                 Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(.tertiary)
             }
             if goal > 0 {
-                SplitBar(fraction: min(1, Double(max(0, saved)) / Double(goal)), fill: Theme.accent, height: 6)
+                SavingsBar(saved: saved, used: cut, planned: goal + cut)
             }
             Text(detail(goal: goal, cut: cut, saved: saved)).font(.footnote).foregroundStyle(.secondary)
         }
@@ -275,7 +276,9 @@ private struct SavingsGoalCard: View {
     private func detail(goal: Cents, cut: Cents, saved: Cents) -> String {
         if goal == 0 && cut > 0 { return "All \(Money.short(cut)) went to paying for overspending this month" }
         if goal == 0 { return "Pay yourself first: set an amount in Plan" }
-        let less = cut > 0 ? " · \(Money.short(cut)) less for overspending" : ""
-        return (saved >= goal ? "Done for the month" : "Money moved into savings and investments") + less
+        if cut > 0 {
+            return "\(Money.short(cut)) went to overspending (orange) · Wrap up offers to make it up"
+        }
+        return saved >= goal ? "Done for the month" : "Money moved into savings and investments"
     }
 }
