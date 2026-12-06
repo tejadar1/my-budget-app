@@ -25,6 +25,16 @@ final class UpsideUITests: XCTestCase {
         app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", prefix)).firstMatch
     }
 
+    /// Swipes a row left until `action` shows (twice at most: a swipe right
+    /// after scrolling can land while the list is still settling).
+    private func swipeToReveal(_ action: XCUIElement, on row: XCUIElement) -> Bool {
+        for _ in 0..<2 {
+            row.swipeLeft()
+            if action.waitForExistence(timeout: 3) { return true }
+        }
+        return false
+    }
+
     /// Scrolls the current screen until `element` is there (or gives up).
     @discardableResult
     private func scrollTo(_ element: XCUIElement, swipes: Int = 8) -> Bool {
@@ -35,11 +45,11 @@ final class UpsideUITests: XCTestCase {
     func testStoppingABillThenRestartingIt() {
         launch("-open", "bills")
         XCTAssertTrue(app.navigationBars["Bills & subscriptions"].waitForExistence(timeout: 10))
-        let netflix = any("Netflix")
+        // The bill's row (a button), not a line that mentions Netflix.
+        let netflix = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Netflix'")).firstMatch
         XCTAssertTrue(scrollTo(netflix), "Netflix is one of the sample subscriptions")
-        netflix.swipeLeft()
         let stop = app.buttons["Stop"]
-        XCTAssertTrue(stop.waitForExistence(timeout: 5), "Stop is the first swipe action")
+        XCTAssertTrue(swipeToReveal(stop, on: netflix), "Stop is the first swipe action")
         stop.tap()
         // Paid this month: "After this month". Not yet: "It already stopped".
         let choice = [app.buttons["After this month"], app.buttons["It already stopped"]]
@@ -97,10 +107,9 @@ final class UpsideUITests: XCTestCase {
     func testStoppingABillCanBeUndoneFromTheToast() {
         launch("-open", "bills")
         XCTAssertTrue(app.navigationBars["Bills & subscriptions"].waitForExistence(timeout: 10))
-        let netflix = any("Netflix")
+        let netflix = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Netflix'")).firstMatch
         XCTAssertTrue(scrollTo(netflix))
-        netflix.swipeLeft()
-        XCTAssertTrue(app.buttons["Stop"].waitForExistence(timeout: 5))
+        XCTAssertTrue(swipeToReveal(app.buttons["Stop"], on: netflix))
         app.buttons["Stop"].tap()
         let choice = [app.buttons["After this month"], app.buttons["It already stopped"]]
         XCTAssertTrue(choice[0].waitForExistence(timeout: 5) || choice[1].exists)
