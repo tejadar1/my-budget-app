@@ -28,10 +28,19 @@ final class UpsideUITests: XCTestCase {
     /// Swipes a row left until `action` shows (twice at most: a swipe right
     /// after scrolling can land while the list is still settling).
     private func swipeToReveal(_ action: XCUIElement, on row: XCUIElement) -> Bool {
+        // Bring the row up off the bottom, where the floating tab bar sits
+        // over it: a tap still reaches it there, a swipe lands on the bar.
+        let screen = app.frame
+        for _ in 0..<4 where row.exists && row.frame.maxY > screen.minY + screen.height * 0.7 {
+            let from = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.6))
+            from.press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.35)))
+        }
         for _ in 0..<2 {
             row.swipeLeft()
             if action.waitForExistence(timeout: 3) { return true }
         }
+        // Say what's on screen, so a failure shows its cause.
+        print("SWIPE FAILED on \(row.label) at \(row.frame) in \(screen)\n\(app.debugDescription)")
         return false
     }
 
