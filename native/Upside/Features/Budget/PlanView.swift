@@ -672,11 +672,10 @@ private struct LimitPlanRow: View {
                     .font(.caption).foregroundStyle(.secondary).monospacedDigit()
                 // At most one short tag, in gray: notes, not warnings.
                 if underway, dollars > 0, spentSoFar > dollars * 100 {
-                    // Money already spent can't be planned away: this month
-                    // keeps it, and the new limit starts next month.
-                    let floor = Int((Double(spentSoFar) / 1000).rounded(.up)) * 1000
-                    Text("\(monthName): \(Money.short(floor)) (already spent) · \(Money.short(dollars * 100)) from \(nextMonthName)")
-                        .font(.caption).foregroundStyle(Theme.warning)
+                    // Money already spent can't be planned away: the category
+                    // stays over this month, and that money is still counted.
+                    Text("\(Money.short(spentSoFar - dollars * 100)) over in \(monthName): it's already spent, so it's still counted")
+                        .font(.caption).foregroundStyle(Theme.over)
                 } else if covered {
                     let then = standing.map { " · \(Money.short($0)) from \(nextMonthName)" } ?? ""
                     Text((planned.map { "\(monthName) only · planned \($0)" } ?? "\(monthName) only") + then)
