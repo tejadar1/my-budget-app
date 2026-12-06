@@ -282,7 +282,12 @@ final class BudgetInvariantTests: XCTestCase {
                     // Wrap up: last month's leftover counts toward this month's
                     // overspending first; a repeat overrun answered "cut back"
                     // changes no money.
-                    if let check = s.monthCheckIn(), check.unspent > 0 {
+                    if let check = s.monthCheckIn(), check.usedTotal > 0 {
+                        // Making up what covered last month's overspending
+                        // takes exactly that from this month's spending money.
+                        s.makeUpUsed(check)
+                        XCTAssertEqual(s.monthPlan(month).toSpend, before.toSpend - check.usedTotal, "\(label): made up from spending money")
+                    } else if let check = s.monthCheckIn(), check.unspent > 0 {
                         let cover = min(check.unspent, check.overThisMonth)
                         s.useLeftover(check, as: .keep)
                         XCTAssertEqual(s.monthPlan(month).toSpend, before.toSpend + cover, "\(label): only the covering part is counted")

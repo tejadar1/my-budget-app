@@ -34,7 +34,7 @@ a new mechanism, check here whether an existing step already does it.
 | During | One limit is too small | Adjust limit: raise it, lower another (or a priority) | `adjustLimit` |
 | Wrap up | Month ended **under** | Leftover covers this month's overspending first; the rest → savings, cards, or keep | `useLeftover` |
 | Wrap up | Month ended **over** (nothing covered it) | Pay it back next month, or spread (≤6 months, each share <20% of to-spend), or "Savings covered it" | `payBackOverspending` |
-| Wrap up | A **priority covered** overspending | Make it up next month (from next month's spending money), or let it go | `catchUp(.savingsUsed)` *(savings only today, see gaps)* |
+| Wrap up | **Savings, cards, trips or goals covered** overspending | One step: make it all up next month (from next month's spending money), or let it go | `makeUpUsed`, `letGo(.used)` |
 | Wrap up | Savings/cards **not moved** (money still in checking) | Move it next month (carried in, spending money unchanged), or skip | `catchUp(.savings/.cards)` |
 | Wrap up | A category over **2–3 months running** | Bring it down (first when tight), ease down halfway, or raise if it fits | `answerRepeatOverrun` |
 | Next month | | To spend = income − bills − savings − cards − trips − goals − pay-backs + carried in + rollovers | `monthPlan` |
@@ -44,17 +44,17 @@ leftover) is *carried in*: next month's spending money stays the same. Money
 that was spent (overspending, a priority that covered it) is *paid back*:
 next month's spending money is that much less.
 
-## Known gaps (decide before more building)
+## Decided (Dec 2026)
 
-1. **Make-up only for savings.** Goals, trips and card paydown that covered
-   overspending aren't offered back at Wrap up (principle 5).
-2. **Two "Savings covered it" meanings.** At Wrap up for an over month it
-   means "accept it"; for a mid-month savings cover the step is "Let it go".
-   Use one wording: "Let it go: it stays covered by savings."
-3. **Mid-month choice vs. month-end settle.** Over the plan exists so the
-   month shows where the money came from; Wrap up then offers it back.
-   Keep both, but Wrap up must show them as one story ("$760 of savings
-   and $705 of goals paid for overspending: make it up?").
+- **All priorities are loans.** Savings, goals, trips and card paydown that
+  covered overspending are offered back at Wrap up, not only savings.
+- **One story at Wrap up.** Everything that covered last month's
+  overspending is one step ("$X of savings and $Y toward goals paid for
+  overspending: make it all up?"), with Make it all up or Let it go.
+- **Over the plan stays** mid-month, so the month shows where the money came
+  from; Wrap up then settles it.
+- **Overspending stays on show.** A limit below what's spent doesn't hide
+  it (a change that did was reverted).
 
 ## Tests that hold this model
 

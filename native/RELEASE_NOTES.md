@@ -3,6 +3,7 @@
 Newest first. The top section goes into TestFlight's "What to Test" for each build.
 
 ## Next
+- Wrap up settles overspending in one step: if savings, goals, trips or card paydown paid for last month's overspending, it shows how much of each and offers to make it all up this month (from this month's spending money), or let it go.
 - Plan says when a limit is below what's already spent this month ("$X over in December: it's already spent, so it's still counted").
 - Fixed: moving delivery out of Dining also splits this month's plan, last month's plan and past recaps, so delivery isn't counted twice anywhere. Phones that already ran 0.44.1 finish the split on first launch.
 - Savings tells the truth after covering overspending: it shows what you saved against what you planned (say "$250 of $1,000"), with the part that paid for overspending in orange, instead of against the lowered target. At Wrap up, Upside offers to make that up next month (from next month's spending money, since it was spent).

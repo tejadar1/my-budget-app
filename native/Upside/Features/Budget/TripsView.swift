@@ -164,7 +164,7 @@ extension BudgetStore {
         var month = start
         while month <= currentMonth {
             // Less goes in a month you chose to pay for overspending with trips.
-            let monthly = max(0, fund.monthly - cut(.trips, in: month))
+            let monthly = max(0, fund.monthly - cut(.trips, in: month)) + (plan(for: month)?.tripsExtra ?? 0)
             if month == currentMonth {
                 total += monthly
             } else {

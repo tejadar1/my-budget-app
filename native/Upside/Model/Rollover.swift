@@ -85,10 +85,13 @@ extension BudgetStore {
         var month: Date
         /// Planned savings that weren't moved (0 = on plan or asked already).
         var savingsShort: Cents
-        /// Savings you planned that paid for overspending instead (Over the
-        /// plan → savings). That money was spent, so making it up comes out of
-        /// this month's spending money.
-        var savingsUsed: Cents = 0
+        /// Savings, cards, trips or goals that paid for last month's
+        /// overspending (Over the plan), still to make up or let go. That
+        /// money was spent, so making it up comes out of this month's
+        /// spending money. One decision for all of them.
+        var used: [PlanPriority: Cents] = [:]
+        var usedTotal: Cents { used.values.reduce(0, +) }
+        var savingsUsed: Cents { used[.savings] ?? 0 }
         /// Planned card paydown that wasn't paid.
         var cardsShort: Cents
         /// Everyday money left unspent.
@@ -110,11 +113,11 @@ extension BudgetStore {
         /// What's left to decide. Budget, Start the month and Wrap up all
         /// count it here, so they can't disagree.
         var decisions: Int {
-            [savingsShort, savingsUsed, cardsShort, unspent, overspent].filter { $0 > 0 }.count + repeats.count
+            [savingsShort, usedTotal, cardsShort, unspent, overspent].filter { $0 > 0 }.count + repeats.count
         }
     }
 
-    enum CheckInItem: String { case savings, savingsUsed, cards, overspent }
+    enum CheckInItem: String { case savings, savingsUsed, cards, overspent, used }
 
     /// Last month's check-in, while anything is still to decide.
     func monthCheckIn() -> CheckIn? {
@@ -128,15 +131,22 @@ extension BudgetStore {
             let gap = planned - max(0, actual)
             return gap >= 1_000 ? gap / 100 * 100 : 0
         }
-        // Of what you planned to save (before any went to overspending),
-        // the part overspending took that wasn't saved anyway.
-        let used = cut(.savings, in: previous)
-        let usedShort = done.contains("\(key):\(CheckInItem.savingsUsed.rawValue)") ? 0
-            : min(used, max(0, plan.savings + used - max(0, savedAndInvested(in: previous))))
+        // What paid for overspending, per source: for savings and cards, the
+        // part that wasn't moved anyway; trips and goals, all of it.
+        var used: [PlanPriority: Cents] = [:]
+        if !done.contains("\(key):\(CheckInItem.used.rawValue)") && !done.contains("\(key):\(CheckInItem.savingsUsed.rawValue)") {
+            let s = cut(.savings, in: previous)
+            used[.savings] = min(s, max(0, plan.savings + s - max(0, savedAndInvested(in: previous))))
+            let c = cut(.cards, in: previous)
+            used[.cards] = min(c, max(0, plan.cardPaydown + c - max(0, extraCardPayoff(in: previous))))
+            used[.trips] = cut(.trips, in: previous)
+            used[.goals] = cut(.goals, in: previous)
+            used = used.compactMapValues { $0 >= 1_000 ? $0 / 100 * 100 : nil }
+        }
         let checkIn = CheckIn(
             month: previous,
             savingsShort: short(plan.savings, savedAndInvested(in: previous), .savings),
-            savingsUsed: usedShort >= 1_000 ? usedShort / 100 * 100 : 0,
+            used: used,
             cardsShort: short(plan.cardPaydown, extraCardPayoff(in: previous), .cards),
             unspent: unspentLastMonth()?.amount ?? 0,
             overspent: done.contains("\(key):overspent") || plan.leftToSpend > -1_000 ? 0 : -plan.leftToSpend / 100 * 100,
@@ -154,7 +164,7 @@ extension BudgetStore {
         switch item {
         case .savings, .savingsUsed: plan.goal += amount
         case .cards: plan.cardExtra = (plan.cardExtra ?? 0) + amount
-        case .overspent: return letGo(item, for: month)
+        case .overspent, .used: return letGo(item, for: month)
         }
         // Unmoved savings or card money is still in checking from last month,
         // so it's carried in and spending money stays put. Savings that paid
@@ -214,6 +224,27 @@ extension BudgetStore {
             let m = cardMonth(card, month)
             return total + max(0, m.charged - m.paid)
         }
+    }
+
+    /// Make up what paid for last month's overspending: each source gets
+    /// its amount back this month, out of this month's spending money (it
+    /// was spent, so nothing is carried in).
+    func makeUpUsed(_ check: CheckIn) {
+        var plan = data.plan.flatMap { isInMonth($0.month, currentMonth) ? $0 : nil }
+            ?? SavingsPlan(month: currentMonth, goal: 0, limits: [:])
+        for (source, amount) in check.used {
+            switch source {
+            case .savings: plan.goal += amount
+            case .cards: plan.cardExtra = (plan.cardExtra ?? 0) + amount
+            case .trips: plan.tripsExtra = (plan.tripsExtra ?? 0) + amount
+            case .goals: plan.goalsExtra = (plan.goalsExtra ?? 0) + amount
+            case .room: break
+            }
+        }
+        var updated = data
+        updated.plan = plan
+        updated.leftoverDone = (data.leftoverDone ?? []) + ["\(Self.monthKey(check.month)):\(CheckInItem.used.rawValue)"]
+        data = updated
     }
 
     /// Let it go: don't ask about this one again.

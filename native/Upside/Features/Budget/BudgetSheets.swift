@@ -121,23 +121,8 @@ struct CheckInSheet: View {
                     Choice(title: "Skip it", note: "It stays in checking.") { store.letGo(.savings, for: m) },
                 ]))
         }
-        if check.savingsUsed > 0 {
-            let amount = Money.short(check.savingsUsed)
-            let used = store.cut(.savings, in: m)
-            let saved = max(0, store.savedAndInvested(in: m))
-            steps.append(Step(
-                symbol: "arrow.uturn.backward.circle",
-                title: "\(amount) of savings went to overspending",
-                message: "You planned to save \(Money.short(plan.savings + used)) in \(lastName). \(Money.short(used)) of it paid for overspending, and \(Money.short(saved)) went in. That money was spent, so making it up means saving more in \(thisName).",
-                choices: [
-                    Choice(title: "Save \(amount) more in \(thisName)",
-                           note: "\(thisName)’s spending money is \(amount) less.") {
-                        store.catchUp(.savingsUsed, check.savingsUsed, for: m)
-                    },
-                    Choice(title: "Let it go", note: "Your savings stay \(amount) behind.") {
-                        store.letGo(.savingsUsed, for: m)
-                    },
-                ]))
+        if check.usedTotal > 0 {
+            steps.append(usedStep(check))
         }
         if check.cardsShort > 0 {
             let paid = max(0, store.extraCardPayoff(in: m))
@@ -229,6 +214,36 @@ struct CheckInSheet: View {
                     title: "\(name) went over \(o.months) months in a row",
                     message: "It’s been about \(Money.short(o.usualSpent)) a month against a \(Money.short(o.limit)) limit. Paying back each month doesn’t fix that. \(why)",
                     choices: choices)
+    }
+
+    /// Savings, cards, trips or goals paid for last month's overspending:
+    /// one step to make all of it up this month, or let it go.
+    private func usedStep(_ check: BudgetStore.CheckIn) -> Step {
+        let total = Money.short(check.usedTotal)
+        let order: [PlanPriority] = [.savings, .goals, .trips, .cards]
+        let parts = order.compactMap { source -> String? in
+            guard let amount = check.used[source] else { return nil }
+            switch source {
+            case .savings: return "\(Money.short(amount)) of savings"
+            case .goals: return "\(Money.short(amount)) toward goals"
+            case .trips: return "\(Money.short(amount)) of trip money"
+            case .cards: return "\(Money.short(amount)) of card paydown"
+            case .room: return nil
+            }
+        }
+        let list = ListFormatter.localizedString(byJoining: parts)
+        return Step(symbol: "arrow.uturn.backward.circle",
+                    title: "\(total) of your plan paid for overspending",
+                    message: "In \(lastName), \(list) went to overspending instead. That money was spent, so making it up means putting it back in \(thisName), from \(thisName)’s spending money.",
+                    choices: [
+                        Choice(title: "Make it all up in \(thisName)",
+                               note: "\(thisName)’s spending money is \(total) less.") {
+                            store.makeUpUsed(check)
+                        },
+                        Choice(title: "Let it go", note: "It stays paid for that way; nothing changes in \(thisName).") {
+                            store.letGo(.used, for: check.month)
+                        },
+                    ])
     }
 
     /// Last month went over: pay it back (all now, or spread out when it

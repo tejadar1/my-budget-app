@@ -2497,6 +2497,43 @@ final class BudgetStoreTests: XCTestCase {
                        "counted at what's spent, not the $200 limit")
     }
 
+    /// Everything that paid for overspending (savings, goals, trips, cards)
+    /// is one Wrap up decision; making it up puts each back this month, out
+    /// of this month's spending money, and it's asked once.
+    func testEverythingThatCoveredOverspendingIsMadeUpInOneStep() {
+        let store = makeStore()
+        store.data.priorities = Priorities(savings: 100_000, cardPaydown: 20_000)
+        store.now = { self.date(2026, 11, 3) }
+        let october = store.month(-1, from: store.currentMonth)
+        store.data.previousPlan = SavingsPlan(month: october, goal: 0, limits: [:], cuts: [
+            OverrunCut(id: "s", source: .savings, amount: 70_000, categoryId: "shopping"),
+            OverrunCut(id: "g", source: .goals, amount: 50_000, categoryId: "shopping"),
+            OverrunCut(id: "t", source: .trips, amount: 20_000, categoryId: "dining"),
+        ])
+        guard let check = store.monthCheckIn() else { return XCTFail("October has a decision") }
+        XCTAssertEqual(check.used[.savings], 70_000)
+        XCTAssertEqual(check.used[.goals], 50_000)
+        XCTAssertEqual(check.used[.trips], 20_000)
+        XCTAssertNil(check.used[.cards], "cards weren't used")
+        XCTAssertEqual(check.usedTotal, 140_000)
+
+        let before = store.monthPlan(store.currentMonth)
+        let saved = store.data
+        store.makeUpUsed(check)
+        let after = store.monthPlan(store.currentMonth)
+        XCTAssertEqual(after.savings, before.savings + 70_000)
+        XCTAssertEqual(after.goals, before.goals + 50_000)
+        XCTAssertEqual(after.trips, before.trips + 20_000)
+        XCTAssertEqual(after.toSpend, before.toSpend - 140_000, "all of it from November's spending money")
+        XCTAssertTrue(store.monthCheckIn()?.used.isEmpty ?? true, "asked once")
+
+        // Let it go: nothing changes, and it isn't asked again.
+        store.data = saved
+        store.letGo(.used, for: check.month)
+        XCTAssertEqual(store.monthPlan(store.currentMonth), before)
+        XCTAssertTrue(store.monthCheckIn()?.used.isEmpty ?? true)
+    }
+
     func testMonthEndCheckInCatchesUpWhatWasntMoved() {
         let store = makeStore()
         store.data.priorities = Priorities(savings: 50_000)  // $500 a month

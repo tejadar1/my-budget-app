@@ -207,6 +207,10 @@ struct SavingsPlan: Codable, Equatable {
     var keepFrom: PlanPriority? = nil
     /// How much of that came from it on its own, after you chose.
     var autoPaid: Cents? = nil
+    /// Made up this month: trips and goals money that paid for last month's
+    /// overspending (savings and cards use `goal` and `cardExtra`).
+    var tripsExtra: Cents? = nil
+    var goalsExtra: Cents? = nil
 }
 
 struct MonthSnapshot: Codable, Equatable {

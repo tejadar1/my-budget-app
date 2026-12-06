@@ -96,11 +96,17 @@ extension BudgetStore {
         var month = byHand.map { monthStart(list[$0].creditedThrough ?? currentMonth) }.min() ?? currentMonth
         while month < currentMonth {
             var cutLeft = cut(.goals, in: month)
+            // Goals money made up this month (it paid for last month's
+            // overspending) goes back to the goals in the same order.
+            var extraLeft = plan(for: month)?.goalsExtra ?? 0
             for i in order where monthStart(list[i].creditedThrough ?? currentMonth) <= month {
                 let credit = goalMonthly(list[i], in: month)
                 let take = min(cutLeft, credit)
                 cutLeft -= take
-                list[i].saved = min(list[i].target, list[i].saved + credit - take)
+                let room = max(0, list[i].target - (list[i].saved + credit - take))
+                let back = min(extraLeft, room)
+                extraLeft -= back
+                list[i].saved = min(list[i].target, list[i].saved + credit - take + back)
                 changed = true
             }
             month = self.month(1, from: month)
