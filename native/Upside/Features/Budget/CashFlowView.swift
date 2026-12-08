@@ -43,7 +43,7 @@ struct CashFlowView: View {
             }
 
             if flow.total > 0 {
-                Section("Where it went") {
+                Section {
                     ForEach(Array(flow.uses.enumerated()), id: \.element.id) { index, use in
                         let row = HStack(spacing: 10) {
                             Circle().fill(FlowDiagram.color(use, index: index)).frame(width: 10, height: 10)
@@ -62,6 +62,8 @@ struct CashFlowView: View {
                             row
                         }
                     }
+                } header: {
+                    Text("Where it went")
                 } footer: {
                     if flow.income > 0 { Text("Shares are of what came in.") }
                 }
