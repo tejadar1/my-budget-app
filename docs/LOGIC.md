@@ -66,3 +66,5 @@ gives and undo; open Income from Budget; take an income source out and put
 it back; open Trips; Start the month; Saving & trips; Adjust limit from a
 category; answer a subscription question; How Upside works from Settings and
 from Learn more. (`UpsideUITests`)
+
+- **The year's ring adds up to the year's spending.** Every category, one Trips slice (trips plus Travel), and anything not sorted, biggest first; small ones fold into "Everything else". Test: `testYearRingAddsUpToTheYearsSpending`.

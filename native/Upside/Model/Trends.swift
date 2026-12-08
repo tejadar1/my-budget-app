@@ -210,3 +210,42 @@ struct YearReview {
         finishedMonths.isEmpty ? nil : finishedEveryday / finishedMonths.count
     }
 }
+
+
+/// One slice of the year's spending ring: a category, trips, or what isn't
+/// sorted. Slices add up to exactly the year's "spent".
+struct SpendSlice: Identifiable, Equatable {
+    var id: String
+    var name: String
+    var amount: Cents
+    /// The category to open (nil for Trips, Not sorted, Everything else).
+    var categoryId: String?
+}
+
+extension BudgetStore {
+    /// The year's spending as ring slices, biggest first: each category
+    /// (trip purchases left to Trips), Trips, then anything not in a
+    /// category, so they sum to `review.spent`. `top` keeps the ring
+    /// readable: the rest become "Everything else".
+    func yearSlices(_ review: YearReview, top: Int? = nil) -> [SpendSlice] {
+        var slices = review.categories
+            .map { SpendSlice(id: $0.category.id, name: $0.category.name, amount: $0.spent, categoryId: $0.category.id) }
+        // Trips and Travel aren't among the categories: one slice for both.
+        let tripOther = -spendingTransactions
+            .filter { t in (t.tripId != nil || t.categoryId == "travel") && review.months.contains { isInMonth(t.date, $0) } }
+            .reduce(0) { $0 + $1.amount }
+        if tripOther > 0 { slices.append(SpendSlice(id: "trips", name: "Trips", amount: tripOther, categoryId: nil)) }
+        slices.sort { $0.amount > $1.amount }
+        let rest = review.spent - slices.reduce(0) { $0 + $1.amount }
+        if rest > 0 { slices.append(SpendSlice(id: "unsorted", name: "Not sorted", amount: rest, categoryId: nil)) }
+        guard let top, slices.count > top + 1 else { return slices }
+        let kept = Array(slices.prefix(top))
+        let others = slices.dropFirst(top).reduce(0) { $0 + $1.amount }
+        return kept + [SpendSlice(id: "others", name: "Everything else", amount: others, categoryId: nil)]
+    }
+
+    /// Purchases in the year's months (not transfers, refunds or trips' moves).
+    func yearPurchaseCount(_ review: YearReview) -> Int {
+        spendingTransactions.filter { t in t.amount < 0 && review.months.contains { isInMonth(t.date, $0) } }.count
+    }
+}

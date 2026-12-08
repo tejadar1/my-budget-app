@@ -163,6 +163,7 @@ private struct CategoryTrendRow: View {
 struct YearReviewView: View {
     @Environment(BudgetStore.self) private var store
     @State var year: Int
+    @State private var showAll = false
 
     /// "2025 in review" once the year is over, "2026 so far" before.
     static func title(_ year: Int, current: Date, calendar: Calendar) -> String {
@@ -185,16 +186,14 @@ struct YearReviewView: View {
             }
 
             Section {
-                VStack(alignment: .leading, spacing: 6) {
-                    Text(Money.short(review.spent)).heroNumber(40)
-                    Text("spent \(coverage(review))").foregroundStyle(.secondary)
-                    if let average = review.monthlyAverage {
-                        Text("A typical month: \(Money.short(average)), not counting trips")
-                            .font(.subheadline.weight(.semibold))
-                            .foregroundStyle(Theme.accent)
-                    }
+                YearRing(slices: store.yearSlices(review, top: 6), total: review.spent,
+                         caption: coverage(review))
+                    .padding(.vertical, 8)
+                if let average = review.monthlyAverage {
+                    Text("A typical month: \(Money.short(average)), not counting trips")
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(Theme.accent)
                 }
-                .padding(.vertical, 6)
             } footer: {
                 if let first = review.months.first, store.calendar.component(.month, from: first) > 1 {
                     Text("Your bank history starts in \(first.formatted(.dateTime.month(.wide))), so the year starts there.")
@@ -218,25 +217,28 @@ struct YearReviewView: View {
             }
 
             if !review.categories.isEmpty {
+                let slices = store.yearSlices(review)
                 Section("Where it went") {
-                    let total = max(1, review.categories.reduce(0) { $0 + $1.spent })
-                    ForEach(review.categories.prefix(8)) { item in
-                        NavigationLink(value: Route.category(item.category.id, review.months.last ?? store.currentMonth)) {
-                            VStack(alignment: .leading, spacing: 6) {
-                                HStack {
-                                    CategoryIcon(categoryId: item.category.id, size: 26)
-                                    Text(item.category.name)
-                                    Spacer()
-                                    Text(Money.short(item.spent)).monospacedDigit()
-                                    Text("\(Int((Double(item.spent) / Double(total) * 100).rounded()))%")
-                                        .font(.footnote).monospacedDigit().foregroundStyle(.secondary)
-                                        .frame(minWidth: 34, alignment: .trailing)
-                                }
-                                ProgressView(value: Double(item.spent), total: Double(total))
-                                    .tint(Theme.accent)
+                    ForEach(Array(slices.prefix(showAll ? slices.count : 4).enumerated()), id: \.element.id) { index, slice in
+                        // Same colors as the ring: its first six slices are these.
+                        let color = index < Theme.sliceColors.count ? Theme.sliceColors[index] : Theme.restSlice
+                        if let id = slice.categoryId {
+                            NavigationLink(value: Route.category(id, review.months.last ?? store.currentMonth)) {
+                                SliceRow(slice: slice, total: review.spent, color: color)
                             }
+                        } else {
+                            SliceRow(slice: slice, total: review.spent, color: color)
                         }
                     }
+                    if slices.count > 4 {
+                        Button(showAll ? "Show less" : "Show all \(slices.count)") { showAll.toggle() }
+                    }
+                }
+
+                Section("Summary") {
+                    LabeledContent("Dates", value: dateRange(review))
+                    LabeledContent("Purchases", value: store.yearPurchaseCount(review).formatted())
+                    LabeledContent("Categories", value: review.categories.count.formatted())
                 }
             }
 
@@ -298,6 +300,15 @@ struct YearReviewView: View {
     }
 
     /// "in 2026" for a full year; "June–November" otherwise.
+    /// "Jan 1 – Dec 8, 2026", or the whole year once it's over.
+    private func dateRange(_ review: YearReview) -> String {
+        guard let first = review.months.first, let last = review.months.last else { return "" }
+        let end = review.isOver
+            ? store.calendar.date(byAdding: DateComponents(month: 1, day: -1), to: last) ?? last
+            : min(Date(), store.calendar.date(byAdding: DateComponents(month: 1, day: -1), to: last) ?? last)
+        return "\(first.formatted(.dateTime.month(.abbreviated).day())) – \(end.formatted(.dateTime.month(.abbreviated).day().year()))"
+    }
+
     private func coverage(_ review: YearReview) -> String {
         guard let first = review.months.first, let last = review.months.last else { return "" }
         if review.months.count == 12 { return "in \(String(review.year))" }
@@ -305,5 +316,55 @@ struct YearReviewView: View {
         let l = last.formatted(.dateTime.month(.wide))
         let soFar = last == store.currentMonth ? " (so far)" : ""
         return first == last ? "in \(f)\(soFar)" : "\(f)–\(l)\(soFar)"
+    }
+}
+
+
+/// The year's spending as a ring, total in the middle.
+struct YearRing: View {
+    var slices: [SpendSlice]
+    var total: Cents
+    var caption: String
+
+    var body: some View {
+        Chart(Array(slices.enumerated()), id: \.element.id) { index, slice in
+            SectorMark(angle: .value("Spent", slice.amount), innerRadius: .ratio(0.68), angularInset: 1.5)
+                .cornerRadius(3)
+                .foregroundStyle(slice.id == "others" || index >= Theme.sliceColors.count
+                                 ? Theme.restSlice : Theme.sliceColors[index])
+        }
+        .chartBackground { _ in
+            VStack(spacing: 2) {
+                Text(Money.short(total)).heroNumber(30)
+                Text("spent \(caption)").font(.caption).foregroundStyle(.secondary)
+                    .multilineTextAlignment(.center)
+            }
+            .padding(.horizontal, 60)
+        }
+        .frame(height: 240)
+        .frame(maxWidth: .infinity)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(Money.short(total)) spent \(caption)")
+        .accessibilityValue(slices.prefix(4).map { "\($0.name) \(Money.short($0.amount))" }.joined(separator: ", "))
+    }
+}
+
+/// A legend row: color dot, name, amount and share of the year.
+struct SliceRow: View {
+    var slice: SpendSlice
+    var total: Cents
+    var color: Color
+
+    var body: some View {
+        HStack(spacing: 10) {
+            Circle().fill(color).frame(width: 10, height: 10)
+            if let id = slice.categoryId { CategoryIcon(categoryId: id, size: 26) }
+            Text(slice.name)
+            Spacer()
+            Text(Money.short(slice.amount)).monospacedDigit()
+            Text("\(Int((Double(slice.amount) / Double(max(1, total)) * 100).rounded()))%")
+                .font(.footnote).monospacedDigit().foregroundStyle(.secondary)
+                .frame(minWidth: 34, alignment: .trailing)
+        }
     }
 }

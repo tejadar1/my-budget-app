@@ -2,6 +2,9 @@
 
 Newest first. The top section goes into TestFlight's "What to Test" for each build.
 
+## 0.45: Year so far
+- The year so far (Trends → the year) opens with a ring of where the money went: the total in the middle, each category as a slice, trips as one slice, and the small ones folded into "Everything else". Below it, the top four with amounts and share, "Show all" for the rest, and a summary: the dates covered, how many purchases and how many categories.
+
 ## 0.44.2: Settle up
 - Wrap up settles overspending in one step: if savings, goals, trips or card paydown paid for last month's overspending, it shows how much of each and offers to make it all up this month (from this month's spending money), or let it go.
 - Plan says when a limit is below what's already spent this month ("$X over in December: it's already spent, so it's still counted").

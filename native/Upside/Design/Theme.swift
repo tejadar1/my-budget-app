@@ -18,6 +18,9 @@ enum Theme {
     static let warningHex: (light: UInt32, dark: UInt32) = (0xB45309, 0xFBBF24)
     static let overHex: (light: UInt32, dark: UInt32) = (0xC81E1E, 0xFF6961)
     static let accent = Color(light: accentHex.light, dark: accentHex.dark)
+    /// Ring slices, biggest first; "Everything else" is always gray.
+    static let sliceColors: [Color] = [accent, .blue, .orange, .purple, .teal, .pink]
+    static let restSlice = Color.gray.opacity(0.5)
     static let warning = Color(light: warningHex.light, dark: warningHex.dark)
     static let over = Color(light: overHex.light, dark: overHex.dark)
 

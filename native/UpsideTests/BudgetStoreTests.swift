@@ -3118,6 +3118,29 @@ final class TrendsTests: XCTestCase {
         XCTAssertEqual(year.biggest.map(\.payee), ["JetBlue", "Costco", "Kroger"])
     }
 
+    /// The year's ring: slices add up to exactly what the year says was spent,
+    /// trips get one slice, and the small ones fold into "Everything else".
+    func testYearRingAddsUpToTheYearsSpending() {
+        let s = trendStore()
+        let year = s.yearReview(2026)
+        let slices = s.yearSlices(year)
+        XCTAssertEqual(slices.reduce(0) { $0 + $1.amount }, year.spent)
+        XCTAssertEqual(slices.map(\.id), ["housing", "groceries", "trips", "dining"])
+        XCTAssertEqual(slices.first { $0.id == "trips" }?.amount, year.trips)
+        XCTAssertNil(slices.first { $0.id == "trips" }?.categoryId)
+        XCTAssertEqual(slices.map(\.amount), slices.map(\.amount).sorted(by: >), "biggest first")
+
+        let top = s.yearSlices(year, top: 2)
+        XCTAssertEqual(top.map(\.id), ["housing", "groceries", "others"])
+        XCTAssertEqual(top.reduce(0) { $0 + $1.amount }, year.spent)
+        XCTAssertEqual(s.yearSlices(year, top: 3).count, 4, "one slice left over isn't folded")
+
+        // Purchases: money out in the year's months, nothing else.
+        let count = s.spendingTransactions.filter { t in t.amount < 0 && year.months.contains { s.isInMonth(t.date, $0) } }.count
+        XCTAssertEqual(s.yearPurchaseCount(year), count)
+        XCTAssertGreaterThan(count, 0)
+    }
+
     func testJanuaryOpensLastYearAsFinished() {
         let s = trendStore()
         s.now = { self.date(2027, 1, 10) }
