@@ -40,17 +40,6 @@ struct TransactionSheet: View {
                     }
 
                     Section {
-                        TextField("Add a note", text: $note, axis: .vertical)
-                            .focused($noteFocused)
-                            .submitLabel(.done)
-                            .onAppear { note = t.note ?? "" }
-                            .onChange(of: noteFocused) { _, focused in if !focused { store.setNote(t.id, note) } }
-                            .onDisappear { store.setNote(t.id, note) }
-                    } footer: {
-                        Text("Only for you two. Search finds it.")
-                    }
-
-                    Section {
                         Toggle(isOn: Binding(get: { t.isTransfer },
                                              set: { on in
                                                  if on { prompt = store.sort(t.id, as: BankSync.transferCategory) }
@@ -148,6 +137,18 @@ struct TransactionSheet: View {
                             Text("Trip purchases count toward the trip, not everyday spending.")
                         }
                         }
+                    }
+
+                    // Last, so the rest of the page stays where it was.
+                    Section {
+                        TextField("Add a note", text: $note, axis: .vertical)
+                            .focused($noteFocused)
+                            .submitLabel(.done)
+                            .onAppear { note = t.note ?? "" }
+                            .onChange(of: noteFocused) { _, focused in if !focused { store.setNote(t.id, note) } }
+                            .onDisappear { store.setNote(t.id, note) }
+                    } footer: {
+                        Text("Only for you two. Search finds it.")
                     }
                 }
                 .sortOthersPrompt($prompt)

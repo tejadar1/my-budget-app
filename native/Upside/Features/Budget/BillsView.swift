@@ -598,7 +598,9 @@ struct BillCalendar: View {
         }
         .buttonStyle(.plain)
         .disabled(bills.isEmpty)
-        .accessibilityLabel(bills.isEmpty ? "\(day)"
-                            : "\(day): \(bills.map(\.name).joined(separator: ", ")), \(Money.short(total)), \(paid ? "paid" : "due")")
+        // Names in the value: the label stays "the 5th, $15 due", so a bill's
+        // name finds its own row, not the calendar.
+        .accessibilityLabel(bills.isEmpty ? "\(day)" : "\(day): \(Money.short(total)) \(paid ? "paid" : "due")")
+        .accessibilityValue(bills.map(\.name).joined(separator: ", "))
     }
 }
