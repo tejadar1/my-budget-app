@@ -155,6 +155,7 @@ jobs:
             shot $mode 7o-help -demo -tab budget -open help:overspending
             shot $mode 7p-income -demo -tab budget -open income
             shot $mode 7q-trips -demo -tab budget -open trips
+            shot $mode 7r-cashflow -demo -tab budget -open cashflow
             shot $mode 1g-budget-goals -demo -tab budget -scrollTo goals
             shot $mode 9-first-run -tab budget
           done

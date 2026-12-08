@@ -2,7 +2,12 @@
 
 Newest first. The top section goes into TestFlight's "What to Test" for each build.
 
-## 0.45: Year so far
+## 0.45: Year so far, cash flow and more
+- Cash flow (Trends → Cash flow): where the money came from and where it went, for this month, last month or the year. Income on the left; each kind of spending, saving and what's left on the right. If more went out than came in, the gap shows as "From savings or cards".
+- Bills has a calendar: each bill on its day, green once paid, blue still due. Tap a day to see its bills.
+- Accounts shows net worth over time. Months Upside saw at the bank use that number; earlier ones are worked out from your transactions (so investment growth isn't in them).
+- Notes on any purchase ("Mom's birthday dinner"). They show under the purchase, search finds them, and they're in the export.
+- Settings → Export transactions: a spreadsheet (CSV) of every transaction, with categories, trips, owners and notes. It goes only where you send it.
 - The year so far (Trends → the year) opens with a ring of where the money went: the total in the middle, each category as a slice, trips as one slice, and the small ones folded into "Everything else". Below it, the top four with amounts and share, "Show all" for the rest, and a summary: the dates covered, how many purchases and how many categories.
 
 ## 0.44.2: Settle up

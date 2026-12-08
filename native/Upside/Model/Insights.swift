@@ -236,6 +236,7 @@ extension BudgetStore {
         return data.transactions.filter { t in
             if let amount, abs(t.amount) == amount { return true }
             return t.payee.localizedCaseInsensitiveContains(text)
+                || (t.note?.localizedCaseInsensitiveContains(text) ?? false)
         }
     }
 

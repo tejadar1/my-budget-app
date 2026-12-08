@@ -61,6 +61,8 @@ struct BillsView: View {
     @State private var held: BudgetStore.BillLine?
     /// A bill tapped: its history and what you can do.
     @State private var openedBill: Recurring?
+    /// The calendar day tapped.
+    @State private var calendarDay: Int?
     /// Just released with Paid for the month: said once, where the money went.
     @State private var released: (name: String, amount: Cents)?
 
@@ -125,6 +127,24 @@ struct BillsView: View {
                     } else {
                         Text("Every bill this month is paid. Nothing is being held.")
                     }
+                }
+            }
+            if !all.isEmpty {
+                Section {
+                    BillCalendar(month: store.currentMonth, days: store.billCalendar(), selected: $calendarDay)
+                    if let day = calendarDay, let bills = store.billCalendar()[day] {
+                        ForEach(bills) { b in
+                            Button { openedBill = b } label: {
+                                BillRow(bill: b, when: b.paidThisMonth ? "Paid \(self.day(b.lastDate))" : "Due \(self.day(b.dueDate ?? b.lastDate))")
+                                    .contentShape(Rectangle())
+                            }
+                            .buttonStyle(.plain)
+                        }
+                    }
+                } header: {
+                    Text("Calendar")
+                } footer: {
+                    Text("Tap a day to see its bills. Green ones are paid.")
                 }
             }
             if !due.isEmpty {
@@ -520,5 +540,65 @@ private struct BillSheet: View {
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
         }
         .presentationDetents([.medium, .large])
+    }
+}
+
+
+/// A month grid with each bill on its day: green once paid, blue still due.
+struct BillCalendar: View {
+    @Environment(BudgetStore.self) private var store
+    let month: Date
+    let days: [Int: [Recurring]]
+    @Binding var selected: Int?
+
+    var body: some View {
+        let cal = store.calendar
+        let count = cal.range(of: .day, in: .month, for: month)?.count ?? 30
+        // Blank cells before the 1st, so days sit under their weekday.
+        let lead = (cal.component(.weekday, from: month) - cal.firstWeekday + 7) % 7
+        let today = cal.isDate(store.now(), equalTo: month, toGranularity: .month) ? cal.component(.day, from: store.now()) : nil
+        let symbols = Array(cal.veryShortWeekdaySymbols[(cal.firstWeekday - 1)...] + cal.veryShortWeekdaySymbols[..<(cal.firstWeekday - 1)])
+        let columns = Array(repeating: GridItem(.flexible(), spacing: 2), count: 7)
+        LazyVGrid(columns: columns, spacing: 6) {
+            ForEach(Array(symbols.enumerated()), id: \.offset) { _, s in
+                Text(s).font(.caption2.weight(.semibold)).foregroundStyle(.secondary)
+            }
+            ForEach(0..<lead, id: \.self) { i in Color.clear.frame(height: 40).id("lead\(i)") }
+            ForEach(1...count, id: \.self) { day in
+                cell(day, bills: days[day] ?? [], isToday: day == today)
+            }
+        }
+        .padding(.vertical, 6)
+    }
+
+    private func cell(_ day: Int, bills: [Recurring], isToday: Bool) -> some View {
+        let paid = !bills.isEmpty && bills.allSatisfy(\.paidThisMonth)
+        let total = bills.reduce(0) { $0 + $1.amount }
+        return Button {
+            selected = selected == day || bills.isEmpty ? nil : day
+            Haptics.tap()
+        } label: {
+            VStack(spacing: 2) {
+                Text("\(day)")
+                    .font(.footnote.weight(isToday ? .bold : .regular))
+                    .foregroundStyle(isToday ? Theme.accent : Color.primary)
+                if !bills.isEmpty {
+                    Text(Money.short(total))
+                        .font(.system(size: 9, weight: .semibold)).monospacedDigit()
+                        .minimumScaleFactor(0.6).lineLimit(1)
+                        .foregroundStyle(paid ? Theme.accent : Color.blue)
+                } else {
+                    Text(" ").font(.system(size: 9))
+                }
+            }
+            .frame(maxWidth: .infinity, minHeight: 40)
+            .background(selected == day ? Color.secondary.opacity(0.15) : .clear,
+                        in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .disabled(bills.isEmpty)
+        .accessibilityLabel(bills.isEmpty ? "\(day)"
+                            : "\(day): \(bills.map(\.name).joined(separator: ", ")), \(Money.short(total)), \(paid ? "paid" : "due")")
     }
 }

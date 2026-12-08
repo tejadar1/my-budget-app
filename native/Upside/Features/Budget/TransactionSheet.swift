@@ -9,6 +9,8 @@ struct TransactionSheet: View {
     @State private var prompt: BudgetStore.SortPrompt?
     @State private var showNewTrip = false
     @State private var showSplit = false
+    @State private var note = ""
+    @FocusState private var noteFocused: Bool
 
     var body: some View {
         NavigationStack {
@@ -35,6 +37,17 @@ struct TransactionSheet: View {
                         }
                         .accessibilityElement(children: .combine)   // amount, store and date read together
                         .padding(.vertical, 4)
+                    }
+
+                    Section {
+                        TextField("Add a note", text: $note, axis: .vertical)
+                            .focused($noteFocused)
+                            .submitLabel(.done)
+                            .onAppear { note = t.note ?? "" }
+                            .onChange(of: noteFocused) { _, focused in if !focused { store.setNote(t.id, note) } }
+                            .onDisappear { store.setNote(t.id, note) }
+                    } footer: {
+                        Text("Only for you two. Search finds it.")
                     }
 
                     Section {

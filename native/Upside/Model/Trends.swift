@@ -108,19 +108,9 @@ extension BudgetStore {
             review.fees += minimizeSpent(in: m)
             for (owner, amount) in spentByOwner(in: m) { review.byOwner[owner, default: 0] += amount }
         }
-        // Per category, the same way `spent` counts it (each month netted,
-        // trip purchases left to the trip), in one pass.
-        var byCategoryMonth: [String: [Date: Cents]] = [:]
         let inYear = spendingTransactions.filter { t in months.contains { isInMonth(t.date, $0) } }
-        for t in inYear {
-            guard let id = t.categoryId, t.tripId == nil || id == "travel" else { continue }
-            byCategoryMonth[id, default: [:]][monthStart(t.date), default: 0] -= t.amount
-        }
-        let byCategory = byCategoryMonth.mapValues { $0.values.reduce(0) { $0 + max(0, $1) } }
         review.trips = review.spent - review.everyday
-        review.categories = expenseCategories.filter { $0.group != "Trips" }
-            .compactMap { c in byCategory[c.id].flatMap { $0 > 0 ? CategoryTotal(category: c, spent: $0) : nil } }
-            .sorted { $0.spent > $1.spent }
+        review.categories = categoryTotals(months)
 
         let finishedTotals = finished.map { MonthSpend(month: $0, spent: totalSpent(in: $0)) }
         review.finishedEveryday = finishedTotals.reduce(0) { $0 + $1.spent }
@@ -223,20 +213,39 @@ struct SpendSlice: Identifiable, Equatable {
 }
 
 extension BudgetStore {
+    /// Spent per category over these months, the same way `spent` counts it
+    /// (each month netted, trip purchases left to the trip), biggest first.
+    /// Trips and Travel aren't here: they're their own slice.
+    func categoryTotals(_ months: [Date]) -> [CategoryTotal] {
+        var byCategoryMonth: [String: [Date: Cents]] = [:]
+        for t in spendingTransactions where months.contains(where: { isInMonth(t.date, $0) }) {
+            guard let id = t.categoryId, t.tripId == nil || id == "travel" else { continue }
+            byCategoryMonth[id, default: [:]][monthStart(t.date), default: 0] -= t.amount
+        }
+        let byCategory = byCategoryMonth.mapValues { $0.values.reduce(0) { $0 + max(0, $1) } }
+        return expenseCategories.filter { $0.group != "Trips" }
+            .compactMap { c in byCategory[c.id].flatMap { $0 > 0 ? CategoryTotal(category: c, spent: $0) : nil } }
+            .sorted { $0.spent > $1.spent }
+    }
+
+    func yearSlices(_ review: YearReview, top: Int? = nil) -> [SpendSlice] {
+        spendSlices(months: review.months, categories: review.categories, spent: review.spent, top: top)
+    }
+
     /// The year's spending as ring slices, biggest first: each category
     /// (trip purchases left to Trips), Trips, then anything not in a
     /// category, so they sum to `review.spent`. `top` keeps the ring
     /// readable: the rest become "Everything else".
-    func yearSlices(_ review: YearReview, top: Int? = nil) -> [SpendSlice] {
-        var slices = review.categories
+    func spendSlices(months: [Date], categories: [CategoryTotal], spent: Cents, top: Int? = nil) -> [SpendSlice] {
+        var slices = categories
             .map { SpendSlice(id: $0.category.id, name: $0.category.name, amount: $0.spent, categoryId: $0.category.id) }
         // Trips and Travel aren't among the categories: one slice for both.
         let tripOther = -spendingTransactions
-            .filter { t in (t.tripId != nil || t.categoryId == "travel") && review.months.contains { isInMonth(t.date, $0) } }
+            .filter { t in (t.tripId != nil || t.categoryId == "travel") && months.contains { isInMonth(t.date, $0) } }
             .reduce(0) { $0 + $1.amount }
         if tripOther > 0 { slices.append(SpendSlice(id: "trips", name: "Trips", amount: tripOther, categoryId: nil)) }
         slices.sort { $0.amount > $1.amount }
-        let rest = review.spent - slices.reduce(0) { $0 + $1.amount }
+        let rest = spent - slices.reduce(0) { $0 + $1.amount }
         if rest > 0 { slices.append(SpendSlice(id: "unsorted", name: "Not sorted", amount: rest, categoryId: nil)) }
         guard let top, slices.count > top + 1 else { return slices }
         let kept = Array(slices.prefix(top))

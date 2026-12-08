@@ -291,6 +291,7 @@ final class UpsideUITests: XCTestCase {
             ["-tab", "budget", "-open", "trips"], ["-tab", "budget", "-open", "cards"],
             ["-tab", "budget", "-open", "trends"], ["-tab", "budget", "-open", "help:overspending"],
             ["-tab", "budget", "-open", "year"], ["-tab", "budget", "-open", "business"],
+            ["-tab", "budget", "-open", "cashflow"],
             ["-tab", "budget", "-open", "search:amazon"], ["-tab", "budget", "-open", "limits"],
             ["-tab", "budget", "-open", "priorities"], ["-tab", "budget", "-open", "overrun", "-tight"],
             ["-tab", "budget", "-open", "savings"], ["-tab", "budget", "-open", "checkin"],

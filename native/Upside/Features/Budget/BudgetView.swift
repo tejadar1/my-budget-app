@@ -109,6 +109,7 @@ struct BudgetView: View {
                 case .help(let topic): HowItWorksView(focus: topic)
                 case .income: IncomeView()
                 case .trips: TripsListView()
+                case .cashFlow: CashFlowView()
                 }
             }
             .sheet(item: $sheet, onDismiss: sheetClosed) { sheetView($0) }
@@ -284,6 +285,7 @@ struct BudgetView: View {
         case "trips": path.append(Route.trips)
         case "cards": path.append(Route.cards)
         case "trends": path.append(Route.trends)
+        case "cashflow": path.append(Route.cashFlow)
         case "help": path.append(Route.help(HelpTopic(rawValue: open.id)))
         case "year": path.append(Route.year(Int(open.id) ?? store.defaultReviewYear))
         case "business": path.append(Route.business)
@@ -356,6 +358,7 @@ enum Route: Hashable {
     case help(HelpTopic?)
     case income
     case trips
+    case cashFlow
 }
 
 // MARK: - Month switcher

@@ -140,6 +140,7 @@ enum BankSync {
         BudgetStore.keepNotBillsOutOfBills(&data)
         store.data = data
         store.detectSubscriptions()
+        store.recordNetWorth()
     }
 
     /// Some banks don't flag a pending charge, only name it: "UBER PENDING TRANSACTION".

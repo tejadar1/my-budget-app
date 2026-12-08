@@ -3141,6 +3141,130 @@ final class TrendsTests: XCTestCase {
         XCTAssertGreaterThan(count, 0)
     }
 
+    // MARK: Cash flow, bills calendar, net worth, notes, export
+
+    /// Cash flow: both sides add up; spending matches what every other screen
+    /// calls "spent"; what's not spent or saved is left over.
+    func testCashFlowBothSidesAddUp() {
+        let s = trendStore()
+        let october = s.cashFlow([s.month(-1, from: s.currentMonth)])
+        XCTAssertEqual(october.income, 500_000)
+        XCTAssertEqual(october.spent, s.totalSpent(in: s.month(-1, from: s.currentMonth), includeTrips: true))
+        XCTAssertEqual(october.sources.map(\.id), ["income"])
+        XCTAssertEqual(october.uses.map(\.id), ["housing", "groceries", "dining", "left"])
+        XCTAssertEqual(october.uses.map(\.amount), [200_000, 70_000, 10_000, 220_000])
+        XCTAssertEqual(october.uses.reduce(0) { $0 + $1.amount }, october.total)
+
+        let year = s.cashFlow(s.months(for: .yearSoFar))
+        XCTAssertEqual(year.income, s.yearReview(2026).income)
+        XCTAssertEqual(year.spent, s.yearReview(2026).spent)
+        XCTAssertEqual(year.uses.filter { $0.kind == .spending }.reduce(0) { $0 + $1.amount }, year.spent)
+        XCTAssertEqual(year.uses.reduce(0) { $0 + $1.amount }, year.total)
+        XCTAssertEqual(year.leftOver, s.yearReview(2026).leftOver)
+        XCTAssertEqual(s.months(for: .thisMonth), [s.currentMonth])
+    }
+
+    /// More out than in: the gap is a source ("From savings or cards"), never
+    /// a negative "left over".
+    func testCashFlowShowsAShortfallAsASource() {
+        let s = trendStore()
+        s.data.transactions.append(Transaction(id: "big", accountId: "r", date: date(2026, 11, 12), amount: -600_000,
+                                               payee: "Harbor Furniture", categoryId: "shopping"))
+        let november = s.cashFlow([s.currentMonth])
+        XCTAssertEqual(november.sources.map(\.id), ["income", "short"])
+        XCTAssertEqual(november.sources[1].amount, november.spent - november.income)
+        XCTAssertFalse(november.uses.contains { $0.kind == .leftOver })
+        XCTAssertEqual(november.uses.reduce(0) { $0 + $1.amount }, november.total)
+        XCTAssertLessThan(november.leftOver, 0)
+    }
+
+    /// The calendar holds the same bills as the Bills list: paid ones on the
+    /// day paid, the rest on the day due, each once.
+    func testBillCalendarMatchesTheBillsList() {
+        let s = trendStore()
+        let days = s.billCalendar()
+        let onCalendar = days.values.flatMap { $0 }
+        let bills = s.recurringCharges().filter { b in
+            (b.paidThisMonth ? b.lastDate : b.dueDate).map { s.isInMonth($0, s.currentMonth) } ?? false
+        }
+        XCTAssertEqual(Set(onCalendar.map(\.id)), Set(bills.map(\.id)))
+        XCTAssertEqual(onCalendar.count, bills.count)
+        XCTAssertTrue(days[3]?.contains { $0.name.contains("Parkview") && $0.paidThisMonth } ?? false, "rent, paid on the 3rd")
+    }
+
+    /// Net worth over time ends at today's net worth; earlier months undo the
+    /// transactions since, unless Upside saw that month at the bank.
+    func testNetWorthHistoryGoesBackFromToday() {
+        let s = trendStore()
+        s.data.accounts[0].balance = 1_000_000
+        let history = s.netWorthHistory()
+        XCTAssertEqual(history.first?.month, s.monthStart(date(2026, 6, 1)), "starts with the history")
+        XCTAssertEqual(history.last?.value, s.netWorth)
+        XCTAssertEqual(history.last?.estimated, false)
+        // November so far: rent -$2,000, pay +$5,000, groceries -$100.
+        XCTAssertEqual(history[history.count - 2].value, 1_000_000 - 290_000)
+        XCTAssertEqual(history[history.count - 2].estimated, true)
+
+        s.data.netWorthByMonth = [BudgetStore.monthKey(s.month(-1, from: s.currentMonth)): 800_000]
+        XCTAssertEqual(s.netWorthHistory()[history.count - 2].value, 800_000)
+        XCTAssertEqual(s.netWorthHistory()[history.count - 2].estimated, false)
+
+        s.recordNetWorth()
+        XCTAssertEqual(s.data.netWorthByMonth?[BudgetStore.monthKey(s.currentMonth)], 1_000_000)
+        // Hidden accounts are out of net worth, so out of its history too.
+        s.data.accounts[0].hidden = true
+        XCTAssertEqual(s.netWorthHistory().last?.value, 0)
+    }
+
+    /// Notes: kept trimmed, cleared when blank, searchable, and one phone's
+    /// note survives the other phone's bank sync in a merge.
+    func testNotesAreSearchableAndSurviveAMerge() {
+        let s = trendStore()
+        s.setNote("t1", "  Lease renewal deposit \n")
+        XCTAssertEqual(s.data.transactions.first { $0.id == "t1" }?.note, "Lease renewal deposit")
+        XCTAssertEqual(s.search("renewal").map(\.id), ["t1"])
+        s.setNote("t1", "   ")
+        XCTAssertNil(s.data.transactions.first { $0.id == "t1" }?.note)
+
+        let base = s.data
+        var noted = base
+        noted.transactions[0].note = "Split with roommates"
+        var synced = base
+        synced.transactions[0].isPending = true
+        let merged = BudgetMerge.merge(local: synced, remote: noted, base: base)
+        XCTAssertEqual(merged.transactions[0].note, "Split with roommates")
+        XCTAssertTrue(merged.transactions[0].isPending)
+    }
+
+    /// The export: a header, one row per transaction (one per part when
+    /// split), plain amounts that add back up, commas and quotes escaped.
+    func testExportIsASpreadsheetThatAddsUp() {
+        let s = trendStore()
+        s.setNote("t1", "Rent, \"November\"")
+        if let i = s.data.transactions.firstIndex(where: { $0.payee == "Costco" }) {
+            s.data.transactions[i].splits = [Split(categoryId: "groceries", amount: -50_000),
+                                             Split(categoryId: "home", amount: -20_000)]
+        }
+        let csv = s.exportCSV()
+        let lines = csv.split(separator: "\n").map(String.init)
+        XCTAssertEqual(lines.first, "Date,Account,Payee,Amount,Category,Trip,Owner,Type,Note")
+        XCTAssertEqual(lines.count, 1 + s.data.transactions.count + 1, "the split adds one row")
+        XCTAssertTrue(lines.contains { $0.hasSuffix(",\"Rent, \"\"November\"\"\"") }, "quotes doubled, field quoted")
+        XCTAssertTrue(lines.contains { $0.contains("Costco,-500.00,") })
+        XCTAssertTrue(lines.contains { $0.contains("Costco,-200.00,") })
+        XCTAssertTrue(lines.contains { $0.hasPrefix("2026-10-06,") })
+        XCTAssertEqual(BudgetStore.plainAmount(-123_456), "-1234.56")
+        XCTAssertEqual(BudgetStore.plainAmount(5), "0.05")
+        XCTAssertEqual(BudgetStore.csvField("a,b"), "\"a,b\"")
+        XCTAssertEqual(BudgetStore.csvField("plain"), "plain")
+        // Amounts add back up to the transactions' total.
+        let total = lines.dropFirst().compactMap { line -> Cents? in
+            let fields = line.split(separator: ",", omittingEmptySubsequences: false)
+            return BudgetStore.parseAmount(String(fields[3]).replacingOccurrences(of: "-", with: "")).map { fields[3].hasPrefix("-") ? -$0 : $0 }
+        }.reduce(0, +)
+        XCTAssertEqual(total, s.data.transactions.reduce(0) { $0 + $1.amount })
+    }
+
     func testJanuaryOpensLastYearAsFinished() {
         let s = trendStore()
         s.now = { self.date(2027, 1, 10) }

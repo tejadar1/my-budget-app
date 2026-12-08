@@ -149,6 +149,8 @@ struct Transaction: Identifiable, Codable, Hashable {
     var splits: [Split]? = nil
     /// Whose this is, when not the account's owner (set on split parts).
     var owner: Owner? = nil
+    /// Your own note ("Mom's birthday dinner"): searchable, in the export.
+    var note: String? = nil
 
     var isHunch: Bool { autoSort == "hunch" || autoSort == "unknown" }
     /// Upside had no clue what this was (counted as Shopping meanwhile).
@@ -304,6 +306,8 @@ struct BudgetData: Codable {
     var alertsSent: [String]?
     /// Money set aside each month for trips; trip purchases draw it down.
     var tripFund: TripFund?
+    /// Net worth as the bank said it, by month ("2026-11"), for the chart.
+    var netWorthByMonth: [String: Cents]?
     /// Paid first every month, before everyday spending.
     var priorities: Priorities?
     /// Stores you said aren't bills or subscriptions (payee keys).

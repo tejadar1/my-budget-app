@@ -31,6 +31,9 @@ struct TrendsView: View {
             }
 
             Section {
+                NavigationLink(value: Route.cashFlow) {
+                    Label("Cash flow", systemImage: "arrow.left.arrow.right")
+                }
                 NavigationLink(value: Route.year(store.defaultReviewYear)) {
                     Label(YearReviewView.title(store.defaultReviewYear, current: store.currentMonth,
                                                calendar: store.calendar),

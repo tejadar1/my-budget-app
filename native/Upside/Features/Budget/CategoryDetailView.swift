@@ -236,6 +236,7 @@ struct TransactionRow: View {
         } else if let category = store.category(transaction.categoryId) {
             parts.append(transaction.isHunch ? "\(category.name)?" : category.name)
         }
+        if let note = transaction.note { parts.append(note) }
         return parts.joined(separator: " · ")
     }
 }

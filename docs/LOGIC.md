@@ -68,3 +68,8 @@ category; answer a subscription question; How Upside works from Settings and
 from Learn more. (`UpsideUITests`)
 
 - **The year's ring adds up to the year's spending.** Every category, one Trips slice (trips plus Travel), and anything not sorted, biggest first; small ones fold into "Everything else". Test: `testYearRingAddsUpToTheYearsSpending`.
+- **Cash flow adds up on both sides.** Spending is the same "spent" every screen uses; saved is savings & investing; the rest is left over. More out than in shows as a source ("From savings or cards"), never a negative left over. Tests: `testCashFlowBothSidesAddUp`, `testCashFlowShowsAShortfallAsASource`.
+- **The bills calendar holds exactly the Bills list.** Paid bills on the day paid, the rest on the day due, each once. Test: `testBillCalendarMatchesTheBillsList`.
+- **Net worth over time ends at today's net worth.** Months seen at the bank use that; earlier months undo transactions since (marked estimated). Hidden accounts stay out. Test: `testNetWorthHistoryGoesBackFromToday`.
+- **Notes are yours.** Trimmed, cleared when blank, searchable, and kept through a bank sync and a merge between phones. Test: `testNotesAreSearchableAndSurviveAMerge`.
+- **The export adds up.** One row per transaction, one per part when split; amounts total the transactions. Test: `testExportIsASpreadsheetThatAddsUp`.

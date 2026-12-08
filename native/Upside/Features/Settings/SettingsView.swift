@@ -1,3 +1,4 @@
+import UniformTypeIdentifiers
 import SwiftUI
 
 /// Laid out like the iOS Settings app.
@@ -181,6 +182,17 @@ struct SettingsView: View {
                     .pickerStyle(.segmented)
                 }
 
+                if !store.data.transactions.isEmpty {
+                    Section {
+                        ShareLink(item: TransactionsCSV(text: store.exportCSV()),
+                                  preview: SharePreview("Upside transactions.csv")) {
+                            row("Export transactions", icon: "square.and.arrow.up", color: .gray, chevron: false)
+                        }
+                    } footer: {
+                        Text("A spreadsheet of every transaction, with categories and notes. It goes only where you send it.")
+                    }
+                }
+
                 // Start over: kept apart at the bottom, two confirmations.
                 Section {
                     Button(role: .destructive) { confirmResort = true } label: {
@@ -335,5 +347,15 @@ private struct ICloudSection: View {
     private var statusIsProblem: Bool {
         if case .failed = cloud.status { return true }
         return false
+    }
+}
+
+
+/// The export as a file to share or save to Files.
+struct TransactionsCSV: Transferable {
+    let text: String
+    static var transferRepresentation: some TransferRepresentation {
+        DataRepresentation(exportedContentType: .commaSeparatedText) { Data($0.text.utf8) }
+            .suggestedFileName("Upside transactions.csv")
     }
 }

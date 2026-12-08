@@ -1,3 +1,4 @@
+import Charts
 import SwiftUI
 
 /// Wallet-style accounts: each account is a colored card with its owner.
@@ -22,6 +23,10 @@ struct AccountsView: View {
                                 Text("Updated \(last.formatted(.relative(presentation: .named)))")
                                     .font(.footnote).foregroundStyle(.secondary)
                             }
+                        }
+                        let history = store.netWorthHistory()
+                        if history.count >= 2 {
+                            NetWorthChart(points: history).card()
                         }
                     }
 
@@ -387,5 +392,52 @@ struct BankHealthCard: View {
         let oldest = stale.compactMap(\.bankUpdated).min()
         let since = oldest.map { "since \($0.formatted(.dateTime.month(.abbreviated).day()))" } ?? "lately"
         return "Nothing new \(since). Tap Fix in SimpleFIN, then Adjust (or sign in again) on that bank. Upside syncs when you close it."
+    }
+}
+
+
+/// Net worth at the end of each month, with the change over the stretch.
+struct NetWorthChart: View {
+    let points: [BudgetStore.NetWorthPoint]
+
+    var body: some View {
+        let change = (points.last?.value ?? 0) - (points.first?.value ?? 0)
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(alignment: .firstTextBaseline) {
+                Text("Over time").font(.headline)
+                Spacer()
+                Text("\(change >= 0 ? "Up" : "Down") \(Money.short(abs(change))) since \(points[0].month.formatted(.dateTime.month(.abbreviated)))")
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(change >= 0 ? Theme.accent : Theme.over)
+            }
+            Chart(points) { p in
+                AreaMark(x: .value("Month", p.month, unit: .month), y: .value("Net worth", Double(p.value) / 100))
+                    .foregroundStyle(Theme.accent.opacity(0.15))
+                    .interpolationMethod(.monotone)
+                LineMark(x: .value("Month", p.month, unit: .month), y: .value("Net worth", Double(p.value) / 100))
+                    .foregroundStyle(Theme.accent)
+                    .interpolationMethod(.monotone)
+                PointMark(x: .value("Month", p.month, unit: .month), y: .value("Net worth", Double(p.value) / 100))
+                    .foregroundStyle(Theme.accent)
+                    .symbolSize(p.estimated ? 12 : 28)
+            }
+            .chartYAxis {
+                AxisMarks { value in
+                    AxisGridLine()
+                    AxisValueLabel { if let v = value.as(Double.self) { Text(Money.short(Cents(v * 100))) } }
+                }
+            }
+            .chartXAxis { AxisMarks(values: .stride(by: .month, count: points.count > 6 ? 2 : 1)) { _ in
+                AxisValueLabel(format: .dateTime.month(.narrow))
+            } }
+            .frame(height: 160)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("Net worth over time")
+            .accessibilityValue(points.map { "\($0.month.formatted(.dateTime.month(.wide))): \(Money.short($0.value))" }.joined(separator: ", "))
+            if points.contains(where: \.estimated) {
+                Text("Earlier months are worked out from your transactions, so investment growth isn't in them.")
+                    .font(.caption).foregroundStyle(.secondary)
+            }
+        }
     }
 }
