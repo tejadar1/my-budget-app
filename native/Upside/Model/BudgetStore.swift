@@ -118,6 +118,10 @@ final class BudgetStore {
             }
             // Once per version of the split (2: it also splits this month's,
             // last month's and the recaps' Dining limits). Safe to run again.
+            // Trips are paid from savings now: the trip fund's monthly amount
+            // joins savings, so spending money stays the same. Driven by the
+            // data (not a per-phone flag), so the other phone can't add it twice.
+            foldTripFundIntoSavings(&data)
             if !UserDefaults.standard.bool(forKey: "splitDelivery2") {
                 splitDeliveryFromDining(&data, today: Date())
                 UserDefaults.standard.set(true, forKey: "splitDelivery2")
@@ -1231,6 +1235,14 @@ final class BudgetStore {
     /// Moves those purchases and their rules to Ordering In, and splits a
     /// Dining limit so the two add up to what Dining had: delivery's share
     /// (its last three months, rounded to $10) moves over. Safe to run twice.
+    static func foldTripFundIntoSavings(_ data: inout BudgetData) {
+        guard let fund = data.tripFund else { return }
+        var priorities = data.priorities ?? Priorities()
+        priorities.savings += fund.monthly
+        data.priorities = priorities
+        data.tripFund = nil
+    }
+
     static func splitDeliveryFromDining(_ data: inout BudgetData, today: Date) {
         let since = today.addingTimeInterval(-91 * 86_400)
         for i in data.transactions.indices where data.transactions[i].categoryId == "dining" {

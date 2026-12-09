@@ -145,10 +145,12 @@ extension BudgetStore {
         }
         let checkIn = CheckIn(
             month: previous,
-            savingsShort: short(plan.savings, savedAndInvested(in: previous), .savings),
+            // Savings is one pot: money left in checking counts as saved, so
+            // there's nothing "unmoved" to ask about, and a leftover needs no job.
+            savingsShort: 0,
             used: used,
             cardsShort: short(plan.cardPaydown, extraCardPayoff(in: previous), .cards),
-            unspent: unspentLastMonth()?.amount ?? 0,
+            unspent: 0,
             overspent: done.contains("\(key):overspent") || plan.leftToSpend > -1_000 ? 0 : -plan.leftToSpend / 100 * 100,
             overThisMonth: max(0, -monthPlan(currentMonth).leftToSpend),
             repeats: repeatOverruns())

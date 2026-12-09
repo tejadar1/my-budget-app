@@ -16,14 +16,14 @@ struct CashFlow: Equatable {
     var income: Cents
     var spent: Cents
     var saved: Cents
-    /// Left side: income, plus what came out of savings or onto cards when
-    /// more went out than came in.
+    /// Left side: income, plus what came out of savings when more went
+    /// out than came in.
     var sources: [Flow]
-    /// Right side: spending slices, saved & invested, left over.
+    /// Right side: spending slices, then saved.
     var uses: [Flow]
     var total: Cents { sources.reduce(0) { $0 + $1.amount } }
-    /// Income minus spending and saving; below zero is a shortfall.
-    var leftOver: Cents { income - spent - saved }
+    /// Income minus spending: saved, or (below zero) taken from savings.
+    var leftOver: Cents { income - spent }
     var savingsRate: Double? { income > 0 ? Double(saved) / Double(income) : nil }
 }
 
@@ -53,18 +53,15 @@ extension BudgetStore {
     func cashFlow(_ months: [Date], top: Int = 5) -> CashFlow {
         let income = months.reduce(0) { $0 + self.income(in: $1) }
         let spent = months.reduce(0) { $0 + totalSpent(in: $1, includeTrips: true) }
-        // Money taken back out of savings isn't negative saving here: it's a source.
-        let savedRaw = months.reduce(0) { $0 + savedAndInvested(in: $1) }
-        let saved = max(0, savedRaw)
+        // Savings is one pot: whatever wasn't spent is saved, wherever it sits.
+        let saved = max(0, income - spent)
         var sources = [CashFlow.Flow(id: "income", name: "Income", amount: income, kind: .income)]
-        let short = spent + saved - income
-        if short > 0 {
-            sources.append(.init(id: "short", name: "From savings or cards", amount: short, kind: .shortfall))
+        if spent > income {
+            sources.append(.init(id: "short", name: "From savings", amount: spent - income, kind: .shortfall))
         }
         var uses = spendSlices(months: months, categories: categoryTotals(months), spent: spent, top: top)
             .map { CashFlow.Flow(id: $0.id, name: $0.name, amount: $0.amount, kind: .spending, categoryId: $0.categoryId) }
-        if saved > 0 { uses.append(.init(id: "saved", name: "Saved & invested", amount: saved, kind: .saved)) }
-        if short < 0 { uses.append(.init(id: "left", name: "Left over", amount: -short, kind: .leftOver)) }
+        if saved > 0 { uses.append(.init(id: "saved", name: "Saved", amount: saved, kind: .saved)) }
         return CashFlow(months: months, income: income, spent: spent, saved: saved, sources: sources, uses: uses)
     }
 

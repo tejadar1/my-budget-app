@@ -58,6 +58,10 @@ extension BudgetStore {
     func savingsHistory(endingAt month: Date, count: Int = 12) -> [MonthSaved] {
         (0..<count).reversed().map { self.month(-$0, from: month) }
             .filter { $0 >= firstFullMonth }
-            .map { MonthSaved(month: $0, saved: max(0, savedAndInvested(in: $0)), planned: monthPlan($0).savings) }
+            .map { m in
+                // A finished month: what wasn't spent. This month: what's moved so far.
+                MonthSaved(month: m, saved: max(0, m < currentMonth ? saved(in: m) : savedAndInvested(in: m)),
+                           planned: monthPlan(m).savings)
+            }
     }
 }

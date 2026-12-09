@@ -172,12 +172,13 @@ struct RecapView: View {
                             LabeledContent("Usual income", value: Money.short(usualIncome))
                         }
                         LabeledContent("Spent, including bills and trips", value: Money.short(allSpent))
-                        LabeledContent("Saved & invested", value: Money.short(store.savedAndInvested(in: month)))
-                        LabeledContent(income >= allSpent ? "Left over" : "Short") {
-                            Text(Money.short(income - allSpent))
+                        LabeledContent(income >= allSpent ? "Saved" : "Taken from savings") {
+                            Text(Money.short(abs(income - allSpent)))
                                 .fontWeight(.semibold)
                                 .foregroundStyle(income >= allSpent ? Theme.accent : Theme.over)
                         }
+                        LabeledContent("Moved to savings & investing", value: Money.short(store.savedAndInvested(in: month)))
+                            .font(.subheadline).foregroundStyle(.secondary)
                     }
                 }
 

@@ -175,20 +175,14 @@ final class BudgetInvariantTests: XCTestCase {
                 XCTAssertLessThanOrEqual(amount, cost.needed, "\(label): never more than what's short", file: file, line: line)
             }
         }
-        // Trip money in savings: never more than what moved, nor more than
-        // the trip fund's monthly amount; savings moves only by those.
-        let moves = s.savingsMoves(in: month).map(s.savingsAmount)
-        let moved = moves.reduce(0, +)
-        let into = moves.filter { $0 > 0 }.reduce(0, +), outOf = -moves.filter { $0 < 0 }.reduce(0, +)
-        if let trips = s.tripMoneyInSavings(in: month) {
-            XCTAssertTrue((0...min(into, s.data.tripFund?.monthly ?? 0)).contains(trips.in), "\(label): trip money in", file: file, line: line)
-            XCTAssertTrue((0...outOf).contains(trips.out), "\(label): trip money out", file: file, line: line)
-            XCTAssertEqual(s.savedAndInvested(in: month), moved - trips.in + trips.out, "\(label): savings", file: file, line: line)
-        } else {
-            XCTAssertEqual(s.savedAndInvested(in: month), moved, "\(label): savings is what moved", file: file, line: line)
-        }
-        // Every screen's savings is the same number.
-        XCTAssertEqual(s.cashFlow([month]).saved, max(0, s.savedAndInvested(in: month)), "\(label): cash flow's saved", file: file, line: line)
+        // Savings is one pot: saved is what came in and wasn't spent, and
+        // every screen that shows it says the same.
+        let notSpent = s.income(in: month) - s.totalSpent(in: month, includeTrips: true)
+        XCTAssertEqual(s.saved(in: month), notSpent, "\(label): saved", file: file, line: line)
+        XCTAssertEqual(s.cashFlow([month]).saved, max(0, notSpent), "\(label): cash flow's saved", file: file, line: line)
+        XCTAssertEqual(s.takeHomeSplit(in: month).saved, max(0, notSpent), "\(label): Where it goes' saved", file: file, line: line)
+        XCTAssertEqual(s.monthPlan(month).trips, 0, "\(label): trips come from savings", file: file, line: line)
+        XCTAssertEqual(s.monthCheckIn()?.unspent ?? 0, 0, "\(label): a leftover isn't asked about", file: file, line: line)
 
         // Every amount is whole and the month adds up.
         XCTAssertEqual(plan.leftToSpend, plan.toSpend - plan.everydaySpent, "\(label)", file: file, line: line)

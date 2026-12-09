@@ -2,8 +2,11 @@
 
 Newest first. The top section goes into TestFlight's "What to Test" for each build.
 
-## 0.45.1: Trip money in savings
-- Trip money kept in your savings accounts is counted once. Moving money into savings counts toward your savings first, then the trip fund. Taking it back out to pay for a trip (that month, or a card paid the month after) no longer makes savings look lower. Taking out more than the trips cost still counts. If trip money has its own account, pick it under Trip fund → Kept in.
+## 0.45.1: Savings is one pot
+- Saved = what came in minus what you spent. Money moved to savings and money left in checking both count. A trip paid from savings is spending, so savings goes down that month.
+- Trips are paid from savings: the plan no longer has a separate Trips line. Your trip fund's monthly amount joins Savings, so spending money stays the same. Trips still stay out of everyday spending.
+- Wrap up no longer asks what to do with last month's leftover, or about savings you didn't move: it's already saved.
+- Cash flow, the recap, the year and Where it goes show "Saved" this way, with "Moved to savings & investing" listed on its own.
 
 ## 0.45: Year so far, cash flow and more
 - Cash flow (Trends → Cash flow): where the money came from and where it went, for this month, last month or the year. Income on the left; each kind of spending, saving and what's left on the right. If more went out than came in, the gap shows as "From savings or cards".

@@ -210,12 +210,13 @@ struct YearReviewView: View {
                     if review.trips > 0 {
                         LabeledContent("Trips", value: Money.short(review.trips))
                     }
-                    LabeledContent("Saved & invested", value: Money.short(review.saved))
-                    LabeledContent(review.leftOver >= 0 ? "Left over" : "Short") {
-                        Text(Money.short(review.leftOver))
+                    LabeledContent(review.leftOver >= 0 ? "Saved" : "Taken from savings") {
+                        Text(Money.short(abs(review.leftOver)))
                             .fontWeight(.semibold)
                             .foregroundStyle(review.leftOver >= 0 ? Theme.accent : Theme.over)
                     }
+                    LabeledContent("Moved to savings & investing", value: Money.short(review.saved))
+                        .font(.subheadline).foregroundStyle(.secondary)
                 }
             }
 

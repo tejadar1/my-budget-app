@@ -23,7 +23,7 @@ struct CashFlowView: View {
                     Text(Money.short(flow.income)).heroNumber(36)
                     Text("came in · \(Money.short(flow.spent)) spent · \(Money.short(flow.saved)) saved")
                         .foregroundStyle(.secondary)
-                    if let rate = flow.savingsRate {
+                    if let rate = flow.savingsRate, flow.leftOver >= 0 {
                         Text("You saved \(Int((rate * 100).rounded()))% of what came in")
                             .font(.subheadline.weight(.semibold))
                             .foregroundStyle(rate > 0 ? Theme.accent : Color.secondary)
@@ -36,7 +36,7 @@ struct CashFlowView: View {
                 }
             } footer: {
                 if flow.leftOver < 0 {
-                    Text("\(Money.short(-flow.leftOver)) more went out than came in. It came from savings, cards or money left from before.")
+                    Text("\(Money.short(-flow.leftOver)) more went out than came in, so it came from savings.")
                 } else if period == .thisMonth {
                     Text("This month isn't over: more will come in and go out.")
                 }

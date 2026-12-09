@@ -62,7 +62,7 @@ extension BudgetStore {
         return FoodSplit(eatingOut: (amounts["dining"] ?? 0) + (amounts["delivery"] ?? 0), groceries: amounts["groceries"] ?? 0)
     }
 
-    /// Needs, wants and saved (savings moved plus extra card paydown) for
+    /// Needs, wants and saved (everything not spent, wherever it sits) for
     /// `month`, against the 50/30/20 guide.
     struct TakeHomeSplit: Equatable {
         var income: Cents
@@ -78,7 +78,7 @@ extension BudgetStore {
             if let c = category(id), kind(of: c) == .need { needs += amount } else { wants += amount }
         }
         return TakeHomeSplit(income: income(in: month), needs: needs, wants: wants,
-                     saved: max(0, savedAndInvested(in: month)) + extraCardPayoff(in: month))
+                     saved: max(0, saved(in: month)))
     }
 }
 

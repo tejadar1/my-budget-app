@@ -7,10 +7,9 @@ struct TripsSummary: View {
     @State private var editFund = false
 
     var body: some View {
-        if store.data.tripFund == nil && store.data.trips.isEmpty {
-            Button { editFund = true } label: { TripFundCard() }
+        if store.data.trips.isEmpty {
+            NavigationLink(value: Route.trips) { TripFundCard() }
                 .buttonStyle(.plain)
-                .sheet(isPresented: $editFund) { TripFundEditor() }
         } else {
             NavigationLink(value: Route.trips) { TripsCard() }
                 .buttonStyle(.plain)
@@ -95,7 +94,9 @@ struct TripsListView: View {
         let past = trips.filter { $0.end < today }.reversed()
         ScrollView {
             VStack(alignment: .leading, spacing: 12) {
-                Button { editFund = true } label: { TripFundCard() }.buttonStyle(.plain)
+                if store.data.tripFund != nil {
+                    Button { editFund = true } label: { TripFundCard() }.buttonStyle(.plain)
+                }
                 if !upcoming.isEmpty { SectionTitle(text: "Coming up") }
                 ForEach(upcoming) { trip in
                     NavigationLink(value: Route.trip(trip.id)) { TripCard(trip: trip) }.buttonStyle(.plain)
@@ -127,9 +128,11 @@ struct TripRows: View {
     @State private var editFund = false
 
     var body: some View {
-        Button { editFund = true } label: { TripFundCard() }
-            .buttonStyle(.plain)
-            .sheet(isPresented: $editFund) { TripFundEditor() }
+        if store.data.tripFund != nil {
+            Button { editFund = true } label: { TripFundCard() }
+                .buttonStyle(.plain)
+                .sheet(isPresented: $editFund) { TripFundEditor() }
+        }
         ForEach(store.data.trips) { trip in
             NavigationLink(value: Route.trip(trip.id)) {
                 TripCard(trip: trip)
@@ -204,15 +207,10 @@ extension BudgetStore {
         return (start, end, cost / months)
     }
 
-    /// What trips need set aside in a month: a fixed trip fund if you set
-    /// one, otherwise each trip's share for months it's being paid off.
-    func tripSetAside(in month: Date) -> Cents {
-        if data.tripsOff == true { return 0 }
-        if let fund = data.tripFund {
-            return monthStart(fund.start) <= month ? fund.monthly : 0
-        }
-        return tripScheduleSetAside(in: month)
-    }
+    /// What the plan sets aside for trips in a month: nothing. Trips are
+    /// paid from savings (one pot), so savings is the only line. Finished
+    /// months keep what they had (their snapshot).
+    func tripSetAside(in month: Date) -> Cents { 0 }
 
     /// Each trip's own monthly share, ignoring any fixed trip fund.
     func tripScheduleSetAside(in month: Date) -> Cents {
@@ -505,8 +503,8 @@ struct TripFundCard: View {
                                     : "+\(Money.short(fund.monthly)) a month · \(short) month\(short == 1 ? "" : "s") overspent, so less went in")
                         .font(.footnote).foregroundStyle(short == 0 ? Color.secondary : Theme.warning)
                 } else {
-                    Text("Start a trip fund").font(.headline)
-                    Text("Set money aside each month; trips draw it down.")
+                    Text("Trips").font(.headline)
+                    Text("Paid from savings. Add a trip to keep it out of everyday spending.")
                         .font(.footnote).foregroundStyle(.secondary)
                 }
             }
@@ -529,12 +527,12 @@ struct TripFundEditor: View {
             Form {
                 Section {
                     Picker("Kept in", selection: $accountId) {
-                        Text("My savings").tag(String?.none)
+                        Text("Not a separate account").tag(String?.none)
                         ForEach(store.visibleAccounts.filter { $0.kind == .savings }) { Text($0.fullName).tag(Optional($0.id)) }
                     }
                 } footer: {
                     Text(accountId == nil
-                         ? "Trip money moved into savings counts for trips, after your savings. Taking it back out for a trip doesn't lower your savings. Pick an account only if trip money has one of its own."
+                         ? "Upside estimates the fund: each month adds what you set, if spending left room. Pick a savings account to use its real balance."
                          : "The fund is that account’s balance. Move money there each month; it won’t count as regular savings.")
                 }
                 Section {

@@ -258,15 +258,17 @@ final class UpsideUITests: XCTestCase {
 
     func testWrapUpShowsItsMath() {
         launch("-open", "checkin")
-        XCTAssertTrue(app.buttons["Later"].waitForExistence(timeout: 10), "Wrap up opens")
-        // Whichever step comes first, a leftover step shows its math.
-        if any("left over from").exists {
-            XCTAssertTrue(any("to spend and").exists, "the leftover shows what there was and what was spent")
+        // A leftover is simply saved now, so there may be nothing to decide.
+        let later = app.buttons["Later"], done = app.buttons["Done"]
+        XCTAssertTrue(later.waitForExistence(timeout: 10) || done.exists, "Wrap up opens")
+        if later.exists {
+            XCTAssertTrue(any("went over").exists || any("didn’t go").exists || any("in a row").exists
+                          || any("paid for").exists, "a wrap-up step")
+            XCTAssertFalse(any("left over from").exists, "a leftover isn't asked about")
+            later.tap()
         } else {
-            XCTAssertTrue(any("went over").exists || any("didn’t go").exists || any("in a row").exists,
-                          "another wrap-up step")
+            done.tap()
         }
-        app.buttons["Later"].tap()
     }
 
     func testAPurchaseCanBeMarkedABillWithATap() {

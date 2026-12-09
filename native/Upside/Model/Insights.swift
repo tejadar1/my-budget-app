@@ -294,50 +294,14 @@ extension BudgetStore {
     /// back out. Only moves between your own accounts count, not interest
     /// or trades inside the account.
     func savedAndInvested(in month: Date) -> Cents {
-        let amounts = savingsMoves(in: month).map(savingsAmount)
-        let moved = amounts.reduce(0, +)
-        guard let trips = tripMoneyInSavings(in: month, amounts: amounts) else { return moved }
-        return moved - trips.in + trips.out
+        savingsMoves(in: month).reduce(0) { $0 + savingsAmount($1) }
     }
 
-    /// Trip money that went through savings this month (see MONEY-MODEL.md,
-    /// "Trip money kept in savings"): `in` came in for trips after the
-    /// plan's savings; `out` came back out to pay for trips. Nil when there's
-    /// no trip fund or it follows its own account.
-    func tripMoneyInSavings(in month: Date, amounts: [Cents]? = nil) -> (in: Cents, out: Cents)? {
-        guard let fund = data.tripFund, fund.accountId == nil, month >= monthStart(fund.start) else { return nil }
-        let amounts = amounts ?? savingsMoves(in: month).map(savingsAmount)
-        let into = amounts.filter { $0 > 0 }.reduce(0, +)
-        let outOf = -amounts.filter { $0 < 0 }.reduce(0, +)
-        let snapshot = month < currentMonth ? data.monthSnapshots?[Self.monthKey(month)] : nil
-        let savings = snapshot?.savings ?? data.priorities?.savings ?? 0
-        let tripsIn = min(max(0, into - savings), fund.monthly)
-        return (tripsIn, min(outOf, tripSpendingToCover(in: month)))
-    }
-
-    /// Trip spending savings can pay for this month: this month's, plus
-    /// last month's not already paid from savings (a trip on a card is paid
-    /// off later). Works forward from three months back, reading trip
-    /// purchases once.
-    private func tripSpendingToCover(in month: Date) -> Cents {
-        let months = (0...3).reversed().map { self.month(-$0, from: month) }   // oldest first
-        var spent: [Date: Cents] = [:]
-        for t in spendingTransactions where isTripSpending(t) && t.date >= months[0] && t.date < self.month(1, from: month) {
-            spent[monthStart(t.date), default: 0] -= t.amount
-        }
-        func trips(_ m: Date) -> Cents { max(0, spent[m] ?? 0) }
-        var unpaidBefore = trips(months[0])                 // the oldest month: assume unpaid
-        var available: Cents = 0
-        for m in months.dropFirst() {
-            available = trips(m) + unpaidBefore
-            if m == month { break }
-            let out = -savingsMoves(in: m).map(savingsAmount).filter { $0 < 0 }.reduce(0, +)
-            let paid = min(out, available)
-            // What this month's trips still need after paying last month's first.
-            unpaidBefore = max(0, trips(m) - max(0, paid - unpaidBefore))
-        }
-        return available
-    }
+    /// Saved in a month: everything that came in and wasn't spent (trips
+    /// included), wherever it sits. Savings is one pot: money moved to
+    /// savings and money left in checking both count; paying for a trip
+    /// out of it brings it down. See MONEY-MODEL.md.
+    func saved(in month: Date) -> Cents { leftOver(in: month) }
 
     /// What one move adds to savings: arrivals count as they are (a
     /// withdrawal from savings is negative); money sent out counts positive.

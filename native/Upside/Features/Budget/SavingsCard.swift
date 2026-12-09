@@ -17,7 +17,7 @@ struct SavingsCard: View {
         let cut = store.cut(.savings, in: month)
         let monthName = month.formatted(.dateTime.month(.wide))
         let saved = store.savedAndInvested(in: month)
-        let usual = store.usual({ store.savedAndInvested(in: $0) }, before: month)
+        let usual = store.usual({ store.saved(in: $0) }, before: month)
         let payoff = store.extraCardPayoff(in: month)
 
         let moves = store.savingsMoves(in: month)
@@ -59,7 +59,7 @@ struct SavingsCard: View {
                 if usual != nil || payoff > 0 {
                     Divider()
                     HStack(alignment: .top) {
-                        if let usual { figure("Usually moved", usual) }
+                        if let usual { figure("Usually saved", usual) }
                         Spacer()
                         if payoff > 0 { figure("Card paydown, not savings", payoff) }
                     }

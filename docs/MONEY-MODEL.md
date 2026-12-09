@@ -32,33 +32,37 @@ a new mechanism, check here whether an existing step already does it.
 | During | There's money no limit uses | It covers the overspending first, automatically | `overrunCost.fromUnassigned` |
 | During | Still short | Over the plan: pick savings, cards, trips or goals (this month only, Undo) | `payForOverspending` |
 | During | One limit is too small | Adjust limit: raise it, lower another (or a priority) | `adjustLimit` |
-| Wrap up | Month ended **under** | Leftover covers this month's overspending first; the rest → savings, cards, or keep | `useLeftover` |
+| Wrap up | Month ended **under** | Nothing to decide: the leftover is saved (one pot) | `saved(in:)` |
 | Wrap up | Month ended **over** (nothing covered it) | Pay it back next month, or spread (≤6 months, each share <20% of to-spend), or "Savings covered it" | `payBackOverspending` |
 | Wrap up | **Savings, cards, trips or goals covered** overspending | One step: make it all up next month (from next month's spending money), or let it go | `makeUpUsed`, `letGo(.used)` |
-| Wrap up | Savings/cards **not moved** (money still in checking) | Move it next month (carried in, spending money unchanged), or skip | `catchUp(.savings/.cards)` |
+| Wrap up | Card paydown **not paid** (money still in checking) | Pay it next month (carried in, spending money unchanged), or skip. Savings isn't asked: unmoved savings is still saved | `catchUp(.cards)` |
 | Wrap up | A category over **2–3 months running** | Bring it down (first when tight), ease down halfway, or raise if it fits | `answerRepeatOverrun` |
-| Next month | | To spend = income − bills − savings − cards − trips − goals − pay-backs + carried in + rollovers | `monthPlan` |
+| Next month | | To spend = income − bills − savings − cards − goals − pay-backs + carried in + rollovers (trips come from savings) | `monthPlan` |
 
 **Carried in vs. paid back.** Money still in checking (unmoved savings,
 leftover) is *carried in*: next month's spending money stays the same. Money
 that was spent (overspending, a priority that covered it) is *paid back*:
 next month's spending money is that much less.
 
-## Trip money kept in savings
+## Savings is one pot (Dec 2026)
 
-Trip money usually goes into the same savings accounts as savings, and
-trips are paid back out of them. Unless the trip fund follows its own
-account, savings is counted in one place, `savedAndInvested`, like this:
+**Saved in a month = what came in − everything spent (trips included).**
+Where the money sits doesn't matter: moved to a savings account or left in
+checking, it's saved. Paying for a trip from savings is spending, so savings
+goes down. Code: `saved(in:)`. "Moved to savings & investing"
+(`savedAndInvested`) is shown on its own, as where some of it went.
 
-- **Money in:** savings first, up to the plan's savings; then trips, up to
-  the trip fund's monthly amount; anything beyond is savings again. Move
-  $620 with $320 savings and $300 trips planned: $320 saved, $300 for trips.
-- **Money out:** up to what trips cost this month and last (a trip put on
-  a card is paid off later) is trip money, not savings going down. Anything
-  taken out beyond that still counts against savings.
-
-Nothing else changes: the plan still takes savings and trips off the top,
-and the trip fund's balance is worked out as before.
+- **Trips are paid from savings.** The plan sets nothing aside for trips
+  (`tripSetAside` is 0); trip purchases stay out of everyday spending. An
+  old trip fund's monthly amount joins planned savings once
+  (`foldTripFundIntoSavings`), so spending money doesn't change.
+- **A leftover is saved.** Wrap up doesn't ask what to do with last
+  month's unspent money, and doesn't ask about planned savings that weren't
+  moved: both are already saved. It still asks about overspending, card
+  paydown and priorities that paid for overspending.
+- This month's savings card shows what's been moved so far (the month
+  isn't over); finished months, cash flow, the recap, the year and Where it
+  goes use `saved(in:)`.
 
 ## Decided (Dec 2026)
 

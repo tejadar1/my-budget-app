@@ -622,9 +622,10 @@ final class BudgetStoreTests: XCTestCase {
         let store = makeStore()
         store.data.tripFund = TripFund(monthly: 30_000, start: date(2026, 10, 1))
         store.data.plan = SavingsPlan(month: store.currentMonth, goal: 25_000, limits: [:])
-        // $3,000 in; $130 groceries spent; no bills due; $550 kept → $2,320.
-        XCTAssertEqual(store.setAside(in: store.currentMonth), 55_000)
-        XCTAssertEqual(store.safeToSpend(in: store.currentMonth), 300_000 - 13_000 - 55_000)
+        // $3,000 in; $130 groceries spent; no bills due; $250 kept (trips
+        // come from savings, so nothing extra for them) → $2,620.
+        XCTAssertEqual(store.setAside(in: store.currentMonth), 25_000)
+        XCTAssertEqual(store.safeToSpend(in: store.currentMonth), 300_000 - 13_000 - 25_000)
     }
 
     func testATripIsPaidForFromFirstPurchaseUntilAfterIt() {
@@ -635,11 +636,8 @@ final class BudgetStoreTests: XCTestCase {
         let plan = store.tripSchedule(store.data.trips[0])!
         // September (flights) through February (the month after): 6 months.
         XCTAssertEqual(plan.perMonth, 41_666)
-        XCTAssertEqual(store.tripSetAside(in: store.currentMonth), 41_666)
-        XCTAssertEqual(store.tripSetAside(in: store.monthStart(date(2027, 3, 1))), 0, "done after February")
-        // A fixed trip fund replaces the per-trip plan.
-        store.data.tripFund = TripFund(monthly: 30_000, start: date(2026, 10, 1))
-        XCTAssertEqual(store.tripSetAside(in: store.currentMonth), 30_000)
+        // Trips are paid from savings: the plan sets nothing aside for them.
+        XCTAssertEqual(store.tripSetAside(in: store.currentMonth), 0)
     }
 
     func testTransactionsTabFilters() {
@@ -1807,9 +1805,7 @@ final class BudgetStoreTests: XCTestCase {
         XCTAssertEqual(store.calendar.component(.year, from: store.goals[0].due!), 2028, "next year's bill")
 
         store.data.tripFund = TripFund(monthly: 30_000, start: store.currentMonth, startingBalance: 0)
-        XCTAssertEqual(store.tripSetAside(in: store.currentMonth), 30_000)
-        store.data.tripsOff = true
-        XCTAssertEqual(store.tripSetAside(in: store.currentMonth), 0, "trips turned off")
+        XCTAssertEqual(store.tripSetAside(in: store.currentMonth), 0, "trips are paid from savings")
     }
 
     func testSplittingAPurchaseByCategoryAndPerson() {
@@ -1877,47 +1873,14 @@ final class BudgetStoreTests: XCTestCase {
         XCTAssertEqual(store.savedAndInvested(in: month), before + 40_000, "counted once (after the $100 withdrawal)")
     }
 
-    /// October was under, November is already over: October's leftover is
-    /// still in checking paying for November, so it isn't offered to savings.
-    func testLastMonthsLeftoverCoversThisMonthsOverspendingFirst() {
+    /// Savings is one pot: last month's leftover counts as saved where it
+    /// sits, so Wrap up doesn't ask what to do with it.
+    func testLastMonthsLeftoverIsSavedWithoutAsking() {
         let store = BudgetStore(data: DemoData.make(), isDemo: true)
-        guard let unspent = store.monthCheckIn()?.unspent, unspent > 0 else {
-            return XCTFail("the sample budget's last month is under its plan")
-        }
-        XCTAssertEqual(store.monthCheckIn()?.overThisMonth, 0, "November isn't over yet")
-        XCTAssertEqual(store.monthCheckIn()?.unspentFree, unspent, "so all of it is free")
-
-        // This month goes over by more than last month's leftover.
-        let toSpend = store.monthPlan(store.currentMonth).leftToSpend
-        store.data.transactions.append(Transaction(id: "big", accountId: "joint", date: store.now(),
-                                                   amount: -(toSpend + unspent + 5_000), payee: "Furniture Store",
-                                                   categoryId: "shopping"))
-        guard let check = store.monthCheckIn() else { return XCTFail("October still needs wrapping up") }
-        XCTAssertGreaterThan(check.overThisMonth, check.unspent)
-        XCTAssertEqual(check.unspentFree, 0, "nothing left to move to savings")
-        // Counting it toward this month: this month is over by that much less.
-        let overBefore = -store.monthPlan(store.currentMonth).leftToSpend
-        let savingsBefore = store.monthPlan(store.currentMonth).savings
-        let saved = store.data
-        store.useLeftover(check, as: .keep)
-        XCTAssertEqual(-store.monthPlan(store.currentMonth).leftToSpend, overBefore - check.unspent)
-        XCTAssertEqual(store.monthPlan(store.currentMonth).savings, savingsBefore, "nothing moved to savings")
-        XCTAssertNil(store.monthCheckIn().flatMap { $0.unspent > 0 ? $0 : nil }, "asked once")
-        store.data = saved
-
-        // Over by less than the leftover: only the rest is free.
-        store.data.transactions.removeAll { $0.id == "big" }
-        store.data.transactions.append(Transaction(id: "small", accountId: "joint", date: store.now(),
-                                                   amount: -(toSpend + 2_000), payee: "Furniture Store",
-                                                   categoryId: "shopping"))
-        let partly = store.monthCheckIn()!
-        XCTAssertEqual(partly.overThisMonth, 2_000)
-        XCTAssertEqual(partly.unspentFree, unspent - 2_000 >= 1_000 ? (unspent - 2_000) / 100 * 100 : 0)
-        // Savings gets only the free part; this month is no longer over.
-        let savingsBefore2 = store.monthPlan(store.currentMonth).savings
-        store.useLeftover(partly, as: .savings)
-        XCTAssertEqual(store.monthPlan(store.currentMonth).savings, savingsBefore2 + (unspent - 2_000))
-        XCTAssertEqual(store.monthPlan(store.currentMonth).leftToSpend, 0)
+        let last = store.month(-1, from: store.currentMonth)
+        XCTAssertGreaterThan(store.monthPlan(last).leftToSpend, 0, "the sample budget's last month is under")
+        XCTAssertEqual(store.monthCheckIn()?.unspent ?? 0, 0, "not asked about")
+        XCTAssertEqual(store.saved(in: last), store.income(in: last) - store.totalSpent(in: last, includeTrips: true))
     }
 
     /// Overspending is paid back next month, so it can't pile up month after month.
@@ -2534,18 +2497,15 @@ final class BudgetStoreTests: XCTestCase {
         XCTAssertTrue(store.monthCheckIn()?.used.isEmpty ?? true)
     }
 
-    func testMonthEndCheckInCatchesUpWhatWasntMoved() {
+    /// Nothing moved to savings in October isn't a problem to fix: what
+    /// wasn't spent is saved wherever it sits, so Wrap up doesn't ask.
+    func testMonthEndCheckInDoesntAskAboutUnmovedSavings() {
         let store = makeStore()
         store.data.priorities = Priorities(savings: 50_000)  // $500 a month
         store.now = { self.date(2026, 11, 3) }  // October is finished, nothing was moved
-        guard let check = store.monthCheckIn() else { return XCTFail("October was short") }
-        XCTAssertEqual(check.savingsShort, 50_000)
-        let before = store.monthPlan(store.currentMonth)
-        store.catchUp(.savings, check.savingsShort, for: check.month)
-        let after = store.monthPlan(store.currentMonth)
-        XCTAssertEqual(after.savings, before.savings + 50_000, "this month's target includes the catch-up")
-        XCTAssertEqual(after.toSpend, before.toSpend, "it's last month's money, so spending money stays")
-        XCTAssertEqual(store.monthCheckIn()?.savingsShort ?? 0, 0, "asked once")
+        XCTAssertEqual(store.monthCheckIn()?.savingsShort ?? 0, 0)
+        let october = store.month(-1, from: store.currentMonth)
+        XCTAssertEqual(store.saved(in: october), store.income(in: october) - store.totalSpent(in: october, includeTrips: true))
     }
 
     func testTripFundInARealAccountUsesItsBalanceAndIsntSavings() {
@@ -3141,11 +3101,10 @@ final class TrendsTests: XCTestCase {
         XCTAssertGreaterThan(count, 0)
     }
 
-    // MARK: Trip money kept in savings
+    // MARK: Savings is one pot
 
-    /// Two savings accounts hold savings and trip money; trips are paid
-    /// back out of them. $320 savings and $300 trips planned.
-    private func tripSavingsStore() -> BudgetStore {
+    /// $320 savings and a $300 trip fund; two savings accounts.
+    private func onePotStore() -> BudgetStore {
         var data = BudgetData()
         data.accounts = [
             Account(id: "chk", name: "Checking", institution: "Harbor Bank", kind: .checking, balance: 0),
@@ -3160,62 +3119,52 @@ final class TrendsTests: XCTestCase {
         return store
     }
 
-    private func move(_ s: BudgetStore, _ id: String, _ account: String, _ m: Int, _ amount: Cents) {
+    private func add(_ s: BudgetStore, _ id: String, _ account: String, _ m: Int, _ amount: Cents, _ payee: String,
+                     _ category: String?, trip: String? = nil, transfer: Bool = false) {
         s.data.transactions.append(Transaction(id: id, accountId: account, date: date(2026, m, 4), amount: amount,
-                                               payee: "Online Transfer", categoryId: nil, isTransfer: true))
+                                               payee: payee, categoryId: category, tripId: trip, isTransfer: transfer))
     }
 
-    private func trip(_ s: BudgetStore, _ id: String, _ m: Int, _ amount: Cents) {
-        s.data.transactions.append(Transaction(id: id, accountId: "chk", date: date(2026, m, 12), amount: -amount,
-                                               payee: "Island Air", categoryId: "travel", tripId: "beach"))
-    }
-
-    func testTripMoneyMovedIntoSavingsCountsForTripsAfterSavings() {
-        let s = tripSavingsStore()
-        move(s, "a", "sv1", 7, 32_000)
-        move(s, "b", "sv2", 7, 30_000)                  // $620 in: $320 saved, $300 trips
-        XCTAssertEqual(s.savedAndInvested(in: s.monthStart(date(2026, 7, 1))), 32_000)
-        XCTAssertEqual(s.tripMoneyInSavings(in: s.monthStart(date(2026, 7, 1)))?.in, 30_000)
-
-        move(s, "c", "sv1", 8, 32_000)                  // savings only: all of it is savings
-        XCTAssertEqual(s.savedAndInvested(in: s.monthStart(date(2026, 8, 1))), 32_000)
-
-        move(s, "d", "sv1", 9, 100_000)                 // extra beyond both is savings again
-        XCTAssertEqual(s.savedAndInvested(in: s.monthStart(date(2026, 9, 1))), 70_000)
-    }
-
-    func testTakingTripMoneyOutOfSavingsDoesntLowerSavings() {
-        let s = tripSavingsStore()
+    /// Saved is what came in and wasn't spent, moved to savings or not; a
+    /// trip paid from savings brings it down.
+    func testSavingsIsWhatWasntSpentWhereverItSits() {
+        let s = onePotStore()
         let october = s.monthStart(date(2026, 10, 1))
-        move(s, "in", "sv1", 10, 62_000)
-        trip(s, "t1", 10, 150_000)
-        move(s, "out", "sv2", 10, -150_000)             // the trip, paid from savings
-        XCTAssertEqual(s.savedAndInvested(in: october), 32_000, "a trip month still shows the savings")
-
-        // Taking out more than trips cost still counts against savings.
-        move(s, "out2", "sv1", 10, -50_000)
-        XCTAssertEqual(s.savedAndInvested(in: october), -18_000)
+        add(s, "pay", "chk", 10, 500_000, "Payroll", "income")
+        add(s, "food", "chk", 10, -150_000, "Kroger", "groceries")
+        XCTAssertEqual(s.saved(in: october), 350_000)
+        // Moving some of it to savings doesn't change what was saved.
+        add(s, "mv1", "chk", 10, -62_000, "Online Transfer", nil, transfer: true)
+        add(s, "mv2", "sv1", 10, 62_000, "Online Transfer", nil, transfer: true)
+        XCTAssertEqual(s.saved(in: october), 350_000)
+        XCTAssertEqual(s.savedAndInvested(in: october), 62_000, "what was moved, shown on its own")
+        // A trip paid out of savings is spending: savings goes down by it.
+        add(s, "out", "sv2", 10, -200_000, "Online Transfer", nil, transfer: true)
+        add(s, "in", "chk", 10, 200_000, "Online Transfer", nil, transfer: true)
+        add(s, "trip", "chk", 10, -200_000, "Island Air", "travel", trip: "beach")
+        XCTAssertEqual(s.saved(in: october), 150_000)
+        // Cash flow, the recap and the year all say the same.
+        XCTAssertEqual(s.cashFlow([october]).saved, 150_000)
+        XCTAssertEqual(s.leftOver(in: october), 150_000)
+        XCTAssertEqual(s.takeHomeSplit(in: october).saved, 150_000)
     }
 
-    func testATripOnACardIsPaidFromSavingsTheMonthAfter() {
-        let s = tripSavingsStore()
-        trip(s, "t1", 9, 120_000)                         // flights on the card in September
-        move(s, "out", "sv1", 10, -120_000)              // card paid from savings in October
-        XCTAssertEqual(s.savedAndInvested(in: s.monthStart(date(2026, 10, 1))), 0)
-        // Once paid, the same trip doesn't excuse another withdrawal.
-        move(s, "out2", "sv1", 11, -120_000)
-        XCTAssertEqual(s.savedAndInvested(in: s.currentMonth), -120_000)
-    }
-
-    func testTripMoneyRuleOnlyWithoutItsOwnAccount() {
-        let s = tripSavingsStore()
-        move(s, "a", "sv1", 7, 62_000)
-        let july = s.monthStart(date(2026, 7, 1))
-        s.data.tripFund?.accountId = "sv2"               // trips have their own account: sv1 is all savings
-        XCTAssertEqual(s.savedAndInvested(in: july), 62_000)
-        XCTAssertNil(s.tripMoneyInSavings(in: july))
-        s.data.tripFund = nil                            // no trip fund: everything moved is savings
-        XCTAssertEqual(s.savedAndInvested(in: july), 62_000)
+    /// The trip fund folds into savings once: savings grows by its monthly
+    /// amount, so spending money is the same, and running again changes nothing.
+    func testTripFundFoldsIntoSavingsOnce() {
+        let s = onePotStore()
+        let before = s.monthPlan(s.currentMonth)
+        var data = s.data
+        BudgetStore.foldTripFundIntoSavings(&data)
+        XCTAssertNil(data.tripFund)
+        XCTAssertEqual(data.priorities?.savings, 62_000)
+        BudgetStore.foldTripFundIntoSavings(&data)
+        XCTAssertEqual(data.priorities?.savings, 62_000, "only once")
+        s.data = data
+        let after = s.monthPlan(s.currentMonth)
+        XCTAssertEqual(after.trips, 0, "no trips line")
+        XCTAssertEqual(after.savings, before.savings + before.trips)
+        XCTAssertEqual(after.toSpend, before.toSpend, "spending money doesn't change")
     }
 
     // MARK: Cash flow, bills calendar, net worth, notes, export
@@ -3228,7 +3177,7 @@ final class TrendsTests: XCTestCase {
         XCTAssertEqual(october.income, 500_000)
         XCTAssertEqual(october.spent, s.totalSpent(in: s.month(-1, from: s.currentMonth), includeTrips: true))
         XCTAssertEqual(october.sources.map(\.id), ["income"])
-        XCTAssertEqual(october.uses.map(\.id), ["housing", "groceries", "dining", "left"])
+        XCTAssertEqual(october.uses.map(\.id), ["housing", "groceries", "dining", "saved"])
         XCTAssertEqual(october.uses.map(\.amount), [200_000, 70_000, 10_000, 220_000])
         XCTAssertEqual(october.uses.reduce(0) { $0 + $1.amount }, october.total)
 
@@ -3250,7 +3199,7 @@ final class TrendsTests: XCTestCase {
         let november = s.cashFlow([s.currentMonth])
         XCTAssertEqual(november.sources.map(\.id), ["income", "short"])
         XCTAssertEqual(november.sources[1].amount, november.spent - november.income)
-        XCTAssertFalse(november.uses.contains { $0.kind == .leftOver })
+        XCTAssertFalse(november.uses.contains { $0.kind == .saved }, "nothing saved in a month that took from savings")
         XCTAssertEqual(november.uses.reduce(0) { $0 + $1.amount }, november.total)
         XCTAssertLessThan(november.leftOver, 0)
     }
