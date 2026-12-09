@@ -317,16 +317,26 @@ extension BudgetStore {
 
     /// Trip spending savings can pay for this month: this month's, plus
     /// last month's not already paid from savings (a trip on a card is paid
-    /// off later). Looks back two months at most.
-    private func tripSpendingToCover(in month: Date, depth: Int = 0) -> Cents {
-        func spent(_ m: Date) -> Cents {
-            max(0, -spendingTransactions.filter { isTripSpending($0) && isInMonth($0.date, m) }.reduce(0) { $0 + $1.amount })
+    /// off later). Works forward from three months back, reading trip
+    /// purchases once.
+    private func tripSpendingToCover(in month: Date) -> Cents {
+        let months = (0...3).reversed().map { self.month(-$0, from: month) }   // oldest first
+        var spent: [Date: Cents] = [:]
+        for t in spendingTransactions where isTripSpending(t) && t.date >= months[0] && t.date < self.month(1, from: month) {
+            spent[monthStart(t.date), default: 0] -= t.amount
         }
-        let last = self.month(-1, from: month)
-        guard depth < 2 else { return spent(month) + spent(last) }
-        let lastOut = -savingsMoves(in: last).map(savingsAmount).filter { $0 < 0 }.reduce(0, +)
-        let lastPaid = min(lastOut, tripSpendingToCover(in: last, depth: depth + 1))
-        return spent(month) + max(0, spent(last) - lastPaid)
+        func trips(_ m: Date) -> Cents { max(0, spent[m] ?? 0) }
+        var unpaidBefore = trips(months[0])                 // the oldest month: assume unpaid
+        var available: Cents = 0
+        for m in months.dropFirst() {
+            available = trips(m) + unpaidBefore
+            if m == month { break }
+            let out = -savingsMoves(in: m).map(savingsAmount).filter { $0 < 0 }.reduce(0, +)
+            let paid = min(out, available)
+            // What this month's trips still need after paying last month's first.
+            unpaidBefore = max(0, trips(m) - max(0, paid - unpaidBefore))
+        }
+        return available
     }
 
     /// What one move adds to savings: arrivals count as they are (a

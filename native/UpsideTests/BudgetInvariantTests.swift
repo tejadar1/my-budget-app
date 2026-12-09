@@ -95,6 +95,14 @@ final class BudgetInvariantTests: XCTestCase {
             add("r", m, 22, -pay, "CHASE CREDIT CRD AUTOPAY", nil, transfer: true)
             add("k", m, 22, pay, "PAYMENT THANK YOU", nil, transfer: true)
             if r(0...3) == 0 { add("k", m, r(1...28), -r(50...400) * 100, "DELTA AIR", "travel", business: true) }
+            // A trip, sometimes paid from savings that month or the next.
+            if r(0...3) == 0 {
+                let cost = r(2...20) * 10_000
+                add("k", m, r(1...20), -cost, "ISLAND AIR", "travel", trip: "x")
+                let out = cost + r(-1...1) * 5_000
+                add("s", min(11, m + r(0...1)), 25, -out, "ONLINE TRANSFER TO CHK", nil, transfer: true)
+                add("r", min(11, m + r(0...1)), 25, out, "ONLINE TRANSFER FROM SAV", nil, transfer: true)
+            }
         }
         let store = BudgetStore(data: data, isDemo: true)
         store.calendar = calendar
@@ -167,6 +175,21 @@ final class BudgetInvariantTests: XCTestCase {
                 XCTAssertLessThanOrEqual(amount, cost.needed, "\(label): never more than what's short", file: file, line: line)
             }
         }
+        // Trip money in savings: never more than what moved, nor more than
+        // the trip fund's monthly amount; savings moves only by those.
+        let moves = s.savingsMoves(in: month).map(s.savingsAmount)
+        let moved = moves.reduce(0, +)
+        let into = moves.filter { $0 > 0 }.reduce(0, +), outOf = -moves.filter { $0 < 0 }.reduce(0, +)
+        if let trips = s.tripMoneyInSavings(in: month) {
+            XCTAssertTrue((0...min(into, s.data.tripFund?.monthly ?? 0)).contains(trips.in), "\(label): trip money in", file: file, line: line)
+            XCTAssertTrue((0...outOf).contains(trips.out), "\(label): trip money out", file: file, line: line)
+            XCTAssertEqual(s.savedAndInvested(in: month), moved - trips.in + trips.out, "\(label): savings", file: file, line: line)
+        } else {
+            XCTAssertEqual(s.savedAndInvested(in: month), moved, "\(label): savings is what moved", file: file, line: line)
+        }
+        // Every screen's savings is the same number.
+        XCTAssertEqual(s.cashFlow([month]).saved, max(0, s.savedAndInvested(in: month)), "\(label): cash flow's saved", file: file, line: line)
+
         // Every amount is whole and the month adds up.
         XCTAssertEqual(plan.leftToSpend, plan.toSpend - plan.everydaySpent, "\(label)", file: file, line: line)
         XCTAssertEqual(plan.everydaySpent + plan.billsPaid, s.totalSpent(in: month), "\(label): bills and everyday make up spending", file: file, line: line)
