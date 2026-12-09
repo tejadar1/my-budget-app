@@ -3141,6 +3141,83 @@ final class TrendsTests: XCTestCase {
         XCTAssertGreaterThan(count, 0)
     }
 
+    // MARK: Trip money kept in savings
+
+    /// Two savings accounts hold savings and trip money; trips are paid
+    /// back out of them. $320 savings and $300 trips planned.
+    private func tripSavingsStore() -> BudgetStore {
+        var data = BudgetData()
+        data.accounts = [
+            Account(id: "chk", name: "Checking", institution: "Harbor Bank", kind: .checking, balance: 0),
+            Account(id: "sv1", name: "Savings", institution: "Harbor Bank", kind: .savings, balance: 0),
+            Account(id: "sv2", name: "Rainy Day", institution: "Lakeside Credit Union", kind: .savings, balance: 0),
+        ]
+        data.priorities = Priorities(savings: 32_000)
+        data.tripFund = TripFund(monthly: 30_000, start: date(2026, 6, 1))
+        let store = BudgetStore(data: data, isDemo: true)
+        store.calendar = calendar
+        store.now = { self.date(2026, 11, 20) }
+        return store
+    }
+
+    private func move(_ s: BudgetStore, _ id: String, _ account: String, _ m: Int, _ amount: Cents) {
+        s.data.transactions.append(Transaction(id: id, accountId: account, date: date(2026, m, 4), amount: amount,
+                                               payee: "Online Transfer", categoryId: nil, isTransfer: true))
+    }
+
+    private func trip(_ s: BudgetStore, _ id: String, _ m: Int, _ amount: Cents) {
+        s.data.transactions.append(Transaction(id: id, accountId: "chk", date: date(2026, m, 12), amount: -amount,
+                                               payee: "Island Air", categoryId: "travel", tripId: "beach"))
+    }
+
+    func testTripMoneyMovedIntoSavingsCountsForTripsAfterSavings() {
+        let s = tripSavingsStore()
+        move(s, "a", "sv1", 7, 32_000)
+        move(s, "b", "sv2", 7, 30_000)                  // $620 in: $320 saved, $300 trips
+        XCTAssertEqual(s.savedAndInvested(in: s.monthStart(date(2026, 7, 1))), 32_000)
+        XCTAssertEqual(s.tripMoneyInSavings(in: s.monthStart(date(2026, 7, 1)))?.in, 30_000)
+
+        move(s, "c", "sv1", 8, 32_000)                  // savings only: all of it is savings
+        XCTAssertEqual(s.savedAndInvested(in: s.monthStart(date(2026, 8, 1))), 32_000)
+
+        move(s, "d", "sv1", 9, 100_000)                 // extra beyond both is savings again
+        XCTAssertEqual(s.savedAndInvested(in: s.monthStart(date(2026, 9, 1))), 70_000)
+    }
+
+    func testTakingTripMoneyOutOfSavingsDoesntLowerSavings() {
+        let s = tripSavingsStore()
+        let october = s.monthStart(date(2026, 10, 1))
+        move(s, "in", "sv1", 10, 62_000)
+        trip(s, "t1", 10, 150_000)
+        move(s, "out", "sv2", 10, -150_000)             // the trip, paid from savings
+        XCTAssertEqual(s.savedAndInvested(in: october), 32_000, "a trip month still shows the savings")
+
+        // Taking out more than trips cost still counts against savings.
+        move(s, "out2", "sv1", 10, -50_000)
+        XCTAssertEqual(s.savedAndInvested(in: october), -18_000)
+    }
+
+    func testATripOnACardIsPaidFromSavingsTheMonthAfter() {
+        let s = tripSavingsStore()
+        trip(s, "t1", 9, 120_000)                         // flights on the card in September
+        move(s, "out", "sv1", 10, -120_000)              // card paid from savings in October
+        XCTAssertEqual(s.savedAndInvested(in: s.monthStart(date(2026, 10, 1))), 0)
+        // Once paid, the same trip doesn't excuse another withdrawal.
+        move(s, "out2", "sv1", 11, -120_000)
+        XCTAssertEqual(s.savedAndInvested(in: s.currentMonth), -120_000)
+    }
+
+    func testTripMoneyRuleOnlyWithoutItsOwnAccount() {
+        let s = tripSavingsStore()
+        move(s, "a", "sv1", 7, 62_000)
+        let july = s.monthStart(date(2026, 7, 1))
+        s.data.tripFund?.accountId = "sv2"               // trips have their own account: sv1 is all savings
+        XCTAssertEqual(s.savedAndInvested(in: july), 62_000)
+        XCTAssertNil(s.tripMoneyInSavings(in: july))
+        s.data.tripFund = nil                            // no trip fund: everything moved is savings
+        XCTAssertEqual(s.savedAndInvested(in: july), 62_000)
+    }
+
     // MARK: Cash flow, bills calendar, net worth, notes, export
 
     /// Cash flow: both sides add up; spending matches what every other screen

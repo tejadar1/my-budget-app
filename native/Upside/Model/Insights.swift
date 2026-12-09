@@ -294,7 +294,39 @@ extension BudgetStore {
     /// back out. Only moves between your own accounts count, not interest
     /// or trades inside the account.
     func savedAndInvested(in month: Date) -> Cents {
-        savingsMoves(in: month).reduce(0) { $0 + savingsAmount($1) }
+        let amounts = savingsMoves(in: month).map(savingsAmount)
+        let moved = amounts.reduce(0, +)
+        guard let trips = tripMoneyInSavings(in: month, amounts: amounts) else { return moved }
+        return moved - trips.in + trips.out
+    }
+
+    /// Trip money that went through savings this month (see MONEY-MODEL.md,
+    /// "Trip money kept in savings"): `in` came in for trips after the
+    /// plan's savings; `out` came back out to pay for trips. Nil when there's
+    /// no trip fund or it follows its own account.
+    func tripMoneyInSavings(in month: Date, amounts: [Cents]? = nil) -> (in: Cents, out: Cents)? {
+        guard let fund = data.tripFund, fund.accountId == nil, month >= monthStart(fund.start) else { return nil }
+        let amounts = amounts ?? savingsMoves(in: month).map(savingsAmount)
+        let into = amounts.filter { $0 > 0 }.reduce(0, +)
+        let outOf = -amounts.filter { $0 < 0 }.reduce(0, +)
+        let snapshot = month < currentMonth ? data.monthSnapshots?[Self.monthKey(month)] : nil
+        let savings = snapshot?.savings ?? data.priorities?.savings ?? 0
+        let tripsIn = min(max(0, into - savings), fund.monthly)
+        return (tripsIn, min(outOf, tripSpendingToCover(in: month)))
+    }
+
+    /// Trip spending savings can pay for this month: this month's, plus
+    /// last month's not already paid from savings (a trip on a card is paid
+    /// off later). Looks back two months at most.
+    private func tripSpendingToCover(in month: Date, depth: Int = 0) -> Cents {
+        func spent(_ m: Date) -> Cents {
+            max(0, -spendingTransactions.filter { isTripSpending($0) && isInMonth($0.date, m) }.reduce(0) { $0 + $1.amount })
+        }
+        let last = self.month(-1, from: month)
+        guard depth < 2 else { return spent(month) + spent(last) }
+        let lastOut = -savingsMoves(in: last).map(savingsAmount).filter { $0 < 0 }.reduce(0, +)
+        let lastPaid = min(lastOut, tripSpendingToCover(in: last, depth: depth + 1))
+        return spent(month) + max(0, spent(last) - lastPaid)
     }
 
     /// What one move adds to savings: arrivals count as they are (a

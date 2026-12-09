@@ -44,6 +44,22 @@ leftover) is *carried in*: next month's spending money stays the same. Money
 that was spent (overspending, a priority that covered it) is *paid back*:
 next month's spending money is that much less.
 
+## Trip money kept in savings
+
+Trip money usually goes into the same savings accounts as savings, and
+trips are paid back out of them. Unless the trip fund follows its own
+account, savings is counted in one place, `savedAndInvested`, like this:
+
+- **Money in:** savings first, up to the plan's savings; then trips, up to
+  the trip fund's monthly amount; anything beyond is savings again. Move
+  $620 with $320 savings and $300 trips planned: $320 saved, $300 for trips.
+- **Money out:** up to what trips cost this month and last (a trip put on
+  a card is paid off later) is trip money, not savings going down. Anything
+  taken out beyond that still counts against savings.
+
+Nothing else changes: the plan still takes savings and trips off the top,
+and the trip fund's balance is worked out as before.
+
 ## Decided (Dec 2026)
 
 - **All priorities are loans.** Savings, goals, trips and card paydown that

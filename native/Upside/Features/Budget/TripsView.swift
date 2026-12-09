@@ -529,12 +529,12 @@ struct TripFundEditor: View {
             Form {
                 Section {
                     Picker("Kept in", selection: $accountId) {
-                        Text("Not a separate account").tag(String?.none)
+                        Text("My savings").tag(String?.none)
                         ForEach(store.visibleAccounts.filter { $0.kind == .savings }) { Text($0.fullName).tag(Optional($0.id)) }
                     }
                 } footer: {
                     Text(accountId == nil
-                         ? "Upside estimates the fund: each month adds what you set, if spending left room. Pick a savings account to use its real balance."
+                         ? "Trip money moved into savings counts for trips, after your savings. Taking it back out for a trip doesn't lower your savings. Pick an account only if trip money has one of its own."
                          : "The fund is that account’s balance. Move money there each month; it won’t count as regular savings.")
                 }
                 Section {
