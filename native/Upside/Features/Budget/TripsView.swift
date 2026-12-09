@@ -7,9 +7,10 @@ struct TripsSummary: View {
     @State private var editFund = false
 
     var body: some View {
-        if store.data.trips.isEmpty {
-            NavigationLink(value: Route.trips) { TripFundCard() }
+        if store.data.tripFund == nil && store.data.trips.isEmpty {
+            Button { editFund = true } label: { TripFundCard() }
                 .buttonStyle(.plain)
+                .sheet(isPresented: $editFund) { TripFundEditor() }
         } else {
             NavigationLink(value: Route.trips) { TripsCard() }
                 .buttonStyle(.plain)
@@ -94,9 +95,7 @@ struct TripsListView: View {
         let past = trips.filter { $0.end < today }.reversed()
         ScrollView {
             VStack(alignment: .leading, spacing: 12) {
-                if store.data.tripFund != nil {
-                    Button { editFund = true } label: { TripFundCard() }.buttonStyle(.plain)
-                }
+                Button { editFund = true } label: { TripFundCard() }.buttonStyle(.plain)
                 if !upcoming.isEmpty { SectionTitle(text: "Coming up") }
                 ForEach(upcoming) { trip in
                     NavigationLink(value: Route.trip(trip.id)) { TripCard(trip: trip) }.buttonStyle(.plain)
@@ -128,11 +127,9 @@ struct TripRows: View {
     @State private var editFund = false
 
     var body: some View {
-        if store.data.tripFund != nil {
-            Button { editFund = true } label: { TripFundCard() }
-                .buttonStyle(.plain)
-                .sheet(isPresented: $editFund) { TripFundEditor() }
-        }
+        Button { editFund = true } label: { TripFundCard() }
+            .buttonStyle(.plain)
+            .sheet(isPresented: $editFund) { TripFundEditor() }
         ForEach(store.data.trips) { trip in
             NavigationLink(value: Route.trip(trip.id)) {
                 TripCard(trip: trip)
@@ -207,10 +204,15 @@ extension BudgetStore {
         return (start, end, cost / months)
     }
 
-    /// What the plan sets aside for trips in a month: nothing. Trips are
-    /// paid from savings (one pot), so savings is the only line. Finished
-    /// months keep what they had (their snapshot).
-    func tripSetAside(in month: Date) -> Cents { 0 }
+    /// What trips need set aside in a month: a fixed trip fund if you set
+    /// one, otherwise each trip's share for months it's being paid off.
+    func tripSetAside(in month: Date) -> Cents {
+        if data.tripsOff == true { return 0 }
+        if let fund = data.tripFund {
+            return monthStart(fund.start) <= month ? fund.monthly : 0
+        }
+        return tripScheduleSetAside(in: month)
+    }
 
     /// Each trip's own monthly share, ignoring any fixed trip fund.
     func tripScheduleSetAside(in month: Date) -> Cents {
@@ -503,8 +505,8 @@ struct TripFundCard: View {
                                     : "+\(Money.short(fund.monthly)) a month · \(short) month\(short == 1 ? "" : "s") overspent, so less went in")
                         .font(.footnote).foregroundStyle(short == 0 ? Color.secondary : Theme.warning)
                 } else {
-                    Text("Trips").font(.headline)
-                    Text("Paid from savings. Add a trip to keep it out of everyday spending.")
+                    Text("Start a trip fund").font(.headline)
+                    Text("Set money aside each month; trips draw it down.")
                         .font(.footnote).foregroundStyle(.secondary)
                 }
             }

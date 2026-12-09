@@ -95,7 +95,7 @@ struct PlanView: View {
                                                    received: base.incomeReceived,
                                                    used: store.plan(for: month)?.extraIncomeUsed ?? 0)
             // $0 for trips means each trip saves its own share.
-            let tripCost = 0   // trips are paid from savings
+            let tripCost = store.data.tripsOff == true ? 0 : v.trips > 0 ? v.trips * 100 : store.tripScheduleSetAside(in: month)
             let savings = max(0, v.savings * 100 + v.extra * 100 - (cuts[.savings] ?? 0))
             let cards = max(0, v.paydown * 100 + leftoverCards - (cuts[.cards] ?? 0))
             let trips = max(0, tripCost - (cuts[.trips] ?? 0))
@@ -110,7 +110,7 @@ struct PlanView: View {
         // cents, or by a trip fund that starts later, with nothing changed.
         let income = base.income + edited.income - before.income
         let extraSavings = extra * 100
-        let tripCost = 0   // trips are paid from savings
+        let tripCost = store.data.tripsOff == true ? 0 : trips > 0 ? trips * 100 : store.tripScheduleSetAside(in: month)
         let toSpend = base.toSpend + edited.toSpend - before.toSpend
         let total = limitsTotal(limits)
         // Same count as Budget: overspending uses money too.
@@ -132,6 +132,7 @@ struct PlanView: View {
                         .init(name: "Bills", amount: n.base.bills - n.base.fundedByGoals, color: .gray),
                         .init(name: "Savings", amount: max(0, savings * 100 + n.extraSavings - n.cut(.savings)), color: Theme.accent),
                         .init(name: "Cards", amount: max(0, paydown * 100 + n.extraCards - n.cut(.cards)), color: .orange),
+                        .init(name: "Trips", amount: max(0, n.tripCost - n.cut(.trips)), color: .cyan),
                         .init(name: "Goals", amount: max(0, store.goalsSetAside(in: month) - n.cut(.goals)), color: .purple),
                         .init(name: "To spend", amount: n.toSpend, color: .blue),
                     ], income: n.income, carried: n.carried)
@@ -220,6 +221,10 @@ struct PlanView: View {
             SliderRow(label: "Card paydown", dollars: $paydown,
                       maxDollars: max(paydown, n.owed > 0 ? min(room, owedDollars) : room),
                       tint: .orange, note: cardsNote(n.owed))
+            if store.data.tripsOff != true {
+                SliderRow(label: "Trips each month", dollars: $trips, maxDollars: max(trips, room),
+                          tint: .cyan, note: tripsNote)
+            }
             if !store.goals.isEmpty {
                 LabeledContent("Goals each month") {
                     Text(Money.short(store.goalsSetAside(in: month))).monospacedDigit()
@@ -458,7 +463,7 @@ struct PlanView: View {
         if n.toSpend < 0 {
             let over = (-n.toSpend + 99) / 100
             Section {
-                Text("Bills, savings and cards are more than you make.")
+                Text("Bills, savings, cards and trips are more than you make.")
                     .font(.subheadline)
                 if trips > 10 || paydown > 0 {
                     Button { fitIncome(over) } label: {
@@ -610,6 +615,13 @@ struct PlanView: View {
         for id in stopSteps { store.stopStepDown(id) }
         for (id, goal) in stepGoals { store.stepDown(id, to: goal * 100) }
         store.recordMonthSnapshot()
+        if trips > 0 {
+            let fund = store.data.tripFund
+            store.data.tripFund = TripFund(monthly: trips * 100, start: fund?.start ?? month,
+                                           startingBalance: fund?.startingBalance ?? 0)
+        } else {
+            store.data.tripFund = nil
+        }
     }
 
     private func amountRow(_ label: String, _ value: Binding<Int>) -> some View {

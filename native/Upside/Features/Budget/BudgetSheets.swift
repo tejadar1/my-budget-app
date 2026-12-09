@@ -106,21 +106,8 @@ struct CheckInSheet: View {
         let plan = store.monthPlan(check.month)
         let m = check.month
         var steps: [Step] = []
-        if check.savingsShort > 0 {
-            let saved = max(0, store.savedAndInvested(in: m))
-            let amount = Money.short(check.savingsShort)
-            steps.append(Step(
-                symbol: "banknote",
-                title: "\(amount) didn’t make it to savings",
-                message: "You planned to save \(Money.short(plan.savings)) in \(lastName), and \(Money.short(saved)) went in. The other \(amount) should still be in checking.",
-                choices: [
-                    Choice(title: "Save \(amount) in \(thisName)",
-                           note: "Adds it to \(thisName)’s savings. Your spending money doesn’t change.") {
-                        store.catchUp(.savings, check.savingsShort, for: m)
-                    },
-                    Choice(title: "Skip it", note: "It stays in checking.") { store.letGo(.savings, for: m) },
-                ]))
-        }
+        // Leftover money and unmoved savings aren't Wrap up decisions: they're
+        // already saved, and Needs attention offers to move them (leftoverNudge).
         if check.usedTotal > 0 {
             steps.append(usedStep(check))
         }
@@ -138,36 +125,6 @@ struct CheckInSheet: View {
                     },
                     Choice(title: "Skip it", note: "It stays in checking.") { store.letGo(.cards, for: m) },
                 ]))
-        }
-        if check.unspent > 0 {
-            let amount = Money.short(check.unspent)
-            let math = "\(lastName) had \(Money.short(plan.toSpend)) to spend and \(Money.short(plan.everydaySpent)) was spent."
-            if check.unspentFree == 0 && check.overThisMonth > 0 {
-                // This month is over: the leftover is already paying for it.
-                steps.append(Step(
-                    symbol: "arrow.uturn.forward.circle",
-                    title: "\(amount) left over from \(lastName)",
-                    message: "\(math) That \(amount) is still in checking, and \(thisName) is \(Money.short(check.overThisMonth)) over, so it goes toward \(thisName): \(thisName) will be \(Money.short(check.overThisMonth - check.unspent)) over instead. Nothing to move.",
-                    choices: [Choice(title: "Count it toward \(thisName)") { store.useLeftover(check, as: .keep) }]))
-            } else {
-                let free = check.overThisMonth > 0 ? check.unspentFree : check.unspent
-                let freeText = Money.short(free)
-                let covering = check.overThisMonth > 0
-                    ? " \(Money.short(check.overThisMonth)) of it goes toward \(thisName)’s overspending; \(freeText) is free."
-                    : ""
-                var choices = [Choice(title: "Move \(freeText) to savings", note: "Adds \(freeText) to \(thisName)’s savings.") {
-                    store.useLeftover(check, as: .savings)
-                }]
-                if store.cardsOwed > 0 {
-                    choices.append(Choice(title: "Put \(freeText) toward cards") { store.useLeftover(check, as: .cards) })
-                }
-                choices.append(Choice(title: "Leave it in checking") { store.useLeftover(check, as: .keep) })
-                steps.append(Step(
-                    symbol: "sparkles",
-                    title: "\(amount) left over from \(lastName)",
-                    message: "\(math)\(covering) Give it a job so it doesn’t just sit there.",
-                    choices: choices))
-            }
         }
         if check.overspent > 0 {
             steps.append(overspentStep(check, plan: plan))

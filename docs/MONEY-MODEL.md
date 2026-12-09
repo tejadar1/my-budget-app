@@ -1,7 +1,7 @@
 # The money model: where every dollar of overspending goes
 
 This is the design every overspending, leftover and month-end feature must
-follow. Change this document first, then the code. If a request seems to need
+follow. The practices behind it are in `PRINCIPLES.md`. Change this document first, then the code. If a request seems to need
 a new mechanism, check here whether an existing step already does it.
 
 ## Principles
@@ -32,37 +32,38 @@ a new mechanism, check here whether an existing step already does it.
 | During | There's money no limit uses | It covers the overspending first, automatically | `overrunCost.fromUnassigned` |
 | During | Still short | Over the plan: pick savings, cards, trips or goals (this month only, Undo) | `payForOverspending` |
 | During | One limit is too small | Adjust limit: raise it, lower another (or a priority) | `adjustLimit` |
-| Wrap up | Month ended **under** | Nothing to decide: the leftover is saved (one pot) | `saved(in:)` |
+| After Wrap up | Month ended **under** | It covers this month's overspending first; Needs attention offers to move the rest to savings, or leave it | `leftoverNudge`, `moveLeftoverToSavings` |
 | Wrap up | Month ended **over** (nothing covered it) | Pay it back next month, or spread (≤6 months, each share <20% of to-spend), or "Savings covered it" | `payBackOverspending` |
 | Wrap up | **Savings, cards, trips or goals covered** overspending | One step: make it all up next month (from next month's spending money), or let it go | `makeUpUsed`, `letGo(.used)` |
-| Wrap up | Card paydown **not paid** (money still in checking) | Pay it next month (carried in, spending money unchanged), or skip. Savings isn't asked: unmoved savings is still saved | `catchUp(.cards)` |
+| Wrap up | Card paydown **not paid** (money still in checking) | Pay it next month (carried in, spending money unchanged), or skip | `catchUp(.cards)` |
+| After Wrap up | Savings **not moved** | Part of the same nudge: move it this month (carried in), or leave it | `leftoverNudge` |
 | Wrap up | A category over **2–3 months running** | Bring it down (first when tight), ease down halfway, or raise if it fits | `answerRepeatOverrun` |
-| Next month | | To spend = income − bills − savings − cards − goals − pay-backs + carried in + rollovers (trips come from savings) | `monthPlan` |
+| Next month | | To spend = income − bills − savings − cards − trips − goals − pay-backs + carried in + rollovers | `monthPlan` |
 
 **Carried in vs. paid back.** Money still in checking (unmoved savings,
 leftover) is *carried in*: next month's spending money stays the same. Money
 that was spent (overspending, a priority that covered it) is *paid back*:
 next month's spending money is that much less.
 
-## Savings is one pot (Dec 2026)
+## Measure vs. plan (Dec 2026)
 
-**Saved in a month = what came in − everything spent (trips included).**
-Where the money sits doesn't matter: moved to a savings account or left in
-checking, it's saved. Paying for a trip from savings is spending, so savings
-goes down. Code: `saved(in:)`. "Moved to savings & investing"
-(`savedAndInvested`) is shown on its own, as where some of it went.
+Follows `PRINCIPLES.md` (6: measure; 1–4: plan).
 
-- **Trips are paid from savings.** The plan sets nothing aside for trips
-  (`tripSetAside` is 0); trip purchases stay out of everyday spending. An
-  old trip fund's monthly amount joins planned savings once
-  (`foldTripFundIntoSavings`), so spending money doesn't change.
-- **A leftover is saved.** Wrap up doesn't ask what to do with last
-  month's unspent money, and doesn't ask about planned savings that weren't
-  moved: both are already saved. It still asks about overspending, card
-  paydown and priorities that paid for overspending.
-- This month's savings card shows what's been moved so far (the month
-  isn't over); finished months, cash flow, the recap, the year and Where it
-  goes use `saved(in:)`.
+- **Measure:** saved in a month = income − everything spent (trips
+  included), wherever the money sits: `saved(in:)`. The recap, the year,
+  cash flow and Where it goes use it. "Moved to savings & investing"
+  (`savedAndInvested`) is shown on its own, as where some of it went.
+- **Plan:** Savings and Trips stay separate. The trip fund is a sinking
+  fund: it fills each month and trip purchases draw it down (even when the
+  money sits in your regular savings accounts), so a trip isn't counted
+  against savings in the plan. This month's savings card tracks what's been
+  moved toward the plan's savings.
+- **Leftover and unmoved savings:** not Wrap up questions (they're already
+  saved, by the measure). Needs attention offers to move them ("give every
+  dollar a job"): `leftoverNudge`. Moving adds them to this month's savings
+  target and carries them in, so spending money doesn't change; leaving
+  them in checking changes nothing. Either way, the part of the leftover
+  that this month's overspending needs keeps covering it.
 
 ## Decided (Dec 2026)
 

@@ -181,7 +181,6 @@ final class BudgetInvariantTests: XCTestCase {
         XCTAssertEqual(s.saved(in: month), notSpent, "\(label): saved", file: file, line: line)
         XCTAssertEqual(s.cashFlow([month]).saved, max(0, notSpent), "\(label): cash flow's saved", file: file, line: line)
         XCTAssertEqual(s.takeHomeSplit(in: month).saved, max(0, notSpent), "\(label): Where it goes' saved", file: file, line: line)
-        XCTAssertEqual(s.monthPlan(month).trips, 0, "\(label): trips come from savings", file: file, line: line)
         XCTAssertEqual(s.monthCheckIn()?.unspent ?? 0, 0, "\(label): a leftover isn't asked about", file: file, line: line)
 
         // Every amount is whole and the month adds up.
@@ -304,10 +303,15 @@ final class BudgetInvariantTests: XCTestCase {
                         // takes exactly that from this month's spending money.
                         s.makeUpUsed(check)
                         XCTAssertEqual(s.monthPlan(month).toSpend, before.toSpend - check.usedTotal, "\(label): made up from spending money")
-                    } else if let check = s.monthCheckIn(), check.unspent > 0 {
-                        let cover = min(check.unspent, check.overThisMonth)
-                        s.useLeftover(check, as: .keep)
-                        XCTAssertEqual(s.monthPlan(month).toSpend, before.toSpend + cover, "\(label): only the covering part is counted")
+                    } else if let nudge = s.leftoverNudge() {
+                        // Moved or left in checking, only the part covering
+                        // this month's overspending changes spending money;
+                        // moving adds the rest to this month's savings.
+                        let move = Bool.random(using: &rng)
+                        if move { s.moveLeftoverToSavings() } else { s.leaveLeftoverInChecking() }
+                        XCTAssertEqual(s.monthPlan(month).toSpend, before.toSpend + nudge.covering, "\(label): only the covering part is counted")
+                        XCTAssertEqual(s.monthPlan(month).savings, before.savings + (move ? nudge.toMove : 0), "\(label): moved to savings")
+                        XCTAssertNil(s.leftoverNudge(), "\(label): asked once")
                     } else if let o = s.repeatOverruns().first {
                         s.answerRepeatOverrun(o, .cutBack)
                         XCTAssertEqual(s.monthPlan(month), before, "\(label): cutting back changes no money")

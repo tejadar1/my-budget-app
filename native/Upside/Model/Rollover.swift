@@ -119,8 +119,13 @@ extension BudgetStore {
 
     enum CheckInItem: String { case savings, savingsUsed, cards, overspent, used }
 
-    /// Last month's check-in, while anything is still to decide.
-    func monthCheckIn() -> CheckIn? {
+    /// Last month's check-in, while anything is still to decide. Leftover
+    /// money and savings that weren't moved aren't decisions here: they're
+    /// already saved (income − spent), and a nudge offers to move them
+    /// (`leftoverNudge`). See MONEY-MODEL.md, "Measure vs. plan".
+    func monthCheckIn() -> CheckIn? { monthCheckIn(includingLeftover: false) }
+
+    func monthCheckIn(includingLeftover: Bool) -> CheckIn? {
         let previous = month(-1, from: currentMonth)
         guard previous >= firstFullMonth else { return nil }
         let plan = monthPlan(previous)
@@ -145,12 +150,10 @@ extension BudgetStore {
         }
         let checkIn = CheckIn(
             month: previous,
-            // Savings is one pot: money left in checking counts as saved, so
-            // there's nothing "unmoved" to ask about, and a leftover needs no job.
-            savingsShort: 0,
+            savingsShort: includingLeftover ? short(plan.savings, savedAndInvested(in: previous), .savings) : 0,
             used: used,
             cardsShort: short(plan.cardPaydown, extraCardPayoff(in: previous), .cards),
-            unspent: 0,
+            unspent: includingLeftover ? unspentLastMonth()?.amount ?? 0 : 0,
             overspent: done.contains("\(key):overspent") || plan.leftToSpend > -1_000 ? 0 : -plan.leftToSpend / 100 * 100,
             overThisMonth: max(0, -monthPlan(currentMonth).leftToSpend),
             repeats: repeatOverruns())
@@ -252,5 +255,48 @@ extension BudgetStore {
     /// Let it go: don't ask about this one again.
     func letGo(_ item: CheckInItem, for month: Date) {
         data.leftoverDone = (data.leftoverDone ?? []) + ["\(Self.monthKey(month)):\(item.rawValue)"]
+    }
+}
+
+// MARK: - Move last month's leftover to savings
+
+extension BudgetStore {
+    /// Last month's money still sitting in checking: everyday money left
+    /// unspent and planned savings that weren't moved. It already counts as
+    /// saved; moving it keeps it that way ("give every dollar a job"). The
+    /// part this month's overspending needs stays to cover it.
+    struct LeftoverNudge: Equatable {
+        var month: Date
+        /// Free to move: unspent after this month's overspending, plus
+        /// savings not moved.
+        var toMove: Cents
+        /// Last month's leftover already paying for this month's overspending.
+        var covering: Cents
+    }
+
+    func leftoverNudge() -> LeftoverNudge? {
+        guard let check = monthCheckIn(includingLeftover: true), check.unspent > 0 || check.savingsShort > 0 else { return nil }
+        let covering = min(check.unspent, check.overThisMonth)
+        // Exactly what moving adds to this month's savings.
+        let toMove = max(0, check.unspent - covering) + check.savingsShort
+        guard toMove >= 1_000 || covering > 0 else { return nil }
+        return LeftoverNudge(month: check.month, toMove: toMove, covering: covering)
+    }
+
+    /// Adds it to this month's savings target (it's last month's money, so
+    /// spending money stays the same); any part covering this month's
+    /// overspending keeps doing that.
+    func moveLeftoverToSavings() {
+        guard let check = monthCheckIn(includingLeftover: true) else { return }
+        if check.unspent > 0 { useLeftover(check, as: .savings) }
+        if check.savingsShort > 0 { catchUp(.savings, check.savingsShort, for: check.month) }
+    }
+
+    /// Leaves it in checking (it still counts as saved); any part covering
+    /// this month's overspending keeps doing that. Not asked again.
+    func leaveLeftoverInChecking() {
+        guard let check = monthCheckIn(includingLeftover: true) else { return }
+        if check.unspent > 0 { useLeftover(check, as: .keep) }
+        if check.savingsShort > 0 { letGo(.savings, for: check.month) }
     }
 }

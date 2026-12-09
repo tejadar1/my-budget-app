@@ -46,6 +46,8 @@ extension BudgetStore {
         case billQuestion(id: String)
         /// Everyday limits add up to more than there is to spend.
         case limitsOver(amount: Cents)
+        /// Last month's leftover still in checking: move it to savings?
+        case leftover(amount: Cents)
 
         /// Warnings you can hide, and the amount that brings one back if it grows.
         var hideableAmount: Cents? {
@@ -71,6 +73,7 @@ extension BudgetStore {
             case .billQuestion(let id): "billq-\(id)"
             case .payChange(let id): "pay-\(id)"
             case .limitsOver: "limits"
+            case .leftover: "leftover"
             }
         }
     }
@@ -107,6 +110,7 @@ extension BudgetStore {
             let decisions = check.decisions
             items.append(.checkIn(decisions: decisions))
         }
+        if let nudge = leftoverNudge() { items.append(.leftover(amount: nudge.toMove)) }
         if !toCheck.isEmpty { items.append(.toCheck(count: toCheck.count)) }
         if let name = householdQuestions.first { items.append(.household(name: name)) }
         for bill in missedBills().prefix(2) { items.append(.billMissed(id: bill.id)) }

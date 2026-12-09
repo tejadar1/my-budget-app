@@ -2,11 +2,10 @@
 
 Newest first. The top section goes into TestFlight's "What to Test" for each build.
 
-## 0.45.1: Savings is one pot
-- Saved = what came in minus what you spent. Money moved to savings and money left in checking both count. A trip paid from savings is spending, so savings goes down that month.
-- Trips are paid from savings: the plan no longer has a separate Trips line. Your trip fund's monthly amount joins Savings, so spending money stays the same. Trips still stay out of everyday spending.
-- Wrap up no longer asks what to do with last month's leftover, or about savings you didn't move: it's already saved.
-- Cash flow, the recap, the year and Where it goes show "Saved" this way, with "Moved to savings & investing" listed on its own.
+## 0.45.1: Saved means saved
+- "Saved" now means what came in minus what you spent, wherever the money sits. A trip month shows less saved, because the trip was spent. The recap, the year, cash flow and Where it goes all use it, with "Moved to savings & investing" listed on its own.
+- Trips keep their own fund in the plan. Trip purchases come out of the trip fund, not your savings, even when the money sits in the same savings accounts.
+- Wrap up no longer asks about last month's leftover or savings you didn't move. Instead, Needs attention offers to move it to savings in one tap (your spending money doesn't change), or leave it in checking.
 
 ## 0.45: Year so far, cash flow and more
 - Cash flow (Trends → Cash flow): where the money came from and where it went, for this month, last month or the year. Income on the left; each kind of spending, saving and what's left on the right. If more went out than came in, the gap shows as "From savings or cards".

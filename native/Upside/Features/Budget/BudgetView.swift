@@ -14,6 +14,8 @@ struct BudgetView: View {
     @State private var pickedMonth: Date?
     /// "Is Ronald Tejada one of you?" from Needs attention.
     @State private var askHousehold: String?
+    /// Last month's leftover tapped in Needs attention.
+    @State private var askLeftover: BudgetStore.LeftoverNudge?
     @State private var askMissed: Recurring?
     @State private var askSubscription: Recurring?
     @State private var askBill: BillQuestion?
@@ -116,6 +118,7 @@ struct BudgetView: View {
             .onAppear(perform: openFromLaunchArgs)
             .apply { questions($0) }
             .apply { billQuestionDialog($0) }
+            .apply { leftoverDialog($0) }
         }
     }
 
@@ -149,6 +152,32 @@ struct BudgetView: View {
 
     /// "Is this a bill?": a monthly one goes in the Bills category you pick;
     /// one every few months gets money set aside. "No" only remembers it.
+    /// Move last month's leftover to savings, or leave it in checking.
+    private func leftoverDialog<Content: View>(_ content: Content) -> some View {
+        let last = store.month(-1, from: store.currentMonth).formatted(.dateTime.month(.wide))
+        let this = store.currentMonth.formatted(.dateTime.month(.wide))
+        return content.confirmationDialog(askLeftover.map { $0.toMove >= 1_000 ? "Move \(Money.short($0.toMove)) to savings?" : "\(last)'s leftover" } ?? "",
+                                          isPresented: Binding(get: { askLeftover != nil }, set: { if !$0 { askLeftover = nil } }),
+                                          titleVisibility: .visible, presenting: askLeftover) { nudge in
+            if nudge.toMove >= 1_000 {
+                Button("Add it to \(this)'s savings") {
+                    Haptics.success()
+                    withAnimation { store.undoable("Added \(Money.short(nudge.toMove)) to savings") { store.moveLeftoverToSavings() } }
+                }
+                Button("Leave it in checking") {
+                    Haptics.tap()
+                    withAnimation { store.undoable("Left it in checking") { store.leaveLeftoverInChecking() } }
+                }
+            } else {
+                Button("OK") { Haptics.tap(); withAnimation { store.leaveLeftoverInChecking() } }
+            }
+        } message: { nudge in
+            Text([nudge.covering > 0 ? "\(Money.short(nudge.covering)) of \(last)'s leftover is paying for \(this)'s overspending." : nil,
+                  nudge.toMove >= 1_000 ? "\(Money.short(nudge.toMove)) from \(last) is still in checking. It counts as saved either way, but money left in checking tends to get spent. Adding it to \(this)'s savings doesn't change your spending money: move it when you can." : nil]
+                .compactMap { $0 }.joined(separator: " "))
+        }
+    }
+
     private func billQuestionDialog<Content: View>(_ content: Content) -> some View {
         content.confirmationDialog(askBill.map { Self.billQuestionTitle($0) } ?? "",
                                    isPresented: Binding(get: { askBill != nil }, set: { if !$0 { askBill = nil } }),
@@ -265,6 +294,7 @@ struct BudgetView: View {
         case .billQuestion(let id): askBill = store.billQuestions().first { $0.id == id }
         case .payChange(let id): askPay = store.payChanges().first { $0.sourceId == id }
         case .limitsOver: sheet = .overrun(nil)
+        case .leftover: askLeftover = store.leftoverNudge()
         }
     }
 
@@ -649,6 +679,12 @@ struct AttentionList: View {
             ListRow(title: "Limits are \(Money.short(amount)) more than you have",
                     subtitle: store.overrunNote(in: store.currentMonth)) {
                 SymbolIcon(symbol: "slider.horizontal.3", color: .red)
+            }
+        case .leftover(let amount):
+            let last = store.month(-1, from: store.currentMonth).formatted(.dateTime.month(.wide))
+            ListRow(title: amount >= 1_000 ? "Move \(Money.short(amount)) from \(last) to savings" : "\(last)'s leftover is covering overspending",
+                    subtitle: amount >= 1_000 ? "Still in checking. Moved, it stays saved" : "Nothing to move") {
+                SymbolIcon(symbol: "arrow.down.to.line.circle.fill", color: Theme.accent)
             }
         }
     }
